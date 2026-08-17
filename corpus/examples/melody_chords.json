@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "title": "Auto-Voice smoke input",
+  "tempo_bpm": 72,
+  "key": {"tonic": "Bb", "mode": "major"},
+  "language": "en",
+  "chords": [
+    {"start": 0.0, "symbol": "Bb"},
+    {"start": 2.0, "symbol": "Gm7"},
+    {"start": 4.0, "symbol": "Eb/G"},
+    {"start": 6.0, "symbol": "F7sus4"}
+  ],
+  "parts": {
+    "S": {
+      "notes": [
+        {"start": 0.0, "duration": 2.0, "pitch": 70},
+        {"start": 2.0, "duration": 2.0, "pitch": 70},
+        {"start": 4.0, "duration": 2.0, "pitch": 72},
+        {"start": 6.0, "duration": 2.0, "pitch": 70}
+      ]
+    }
+  }
+}

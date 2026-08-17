@@ -1,0 +1,4 @@
+date,singer,part,session_type,song_or_block,language,takes,raw_minutes,usable_minutes_est,notes
+# bootstrap example rows — replace with real inventory (§7·2B step 1):
+# 2026-08-20,SingerA,S,bootstrap,Song1 solo stem,en,4,12,8,untuned raw takes exported pre-Melodyne
+# 2026-08-20,SingerB,A,bootstrap,Song2 solo stem,twi,3,10,6,language tagged; needs MFA path

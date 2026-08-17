@@ -1,0 +1,10 @@
+# Core (tests + stub pipeline)
+numpy>=1.26
+pytest>=8
+
+# Phase 1+ (real voice pipeline) — install inside the `voicelab` conda env:
+# torch            # CUDA build if NVIDIA GPU present
+# onnxruntime      # or onnxruntime-directml on Windows
+# librosa
+# soundfile
+# praat-parselmouth

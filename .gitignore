@@ -1,0 +1,17 @@
+build/
+build-*/
+*.o
+*.obj
+*.vst3
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+ui/dist/
+*.wav
+!corpus/examples/**/*.wav
+.render-cache/
+voicepacks/*.onnx
+voicepacks/**/*.onnx
+.DS_Store
+legal/agreements/*.pdf
