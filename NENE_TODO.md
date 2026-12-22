@@ -2,15 +2,14 @@
 
 ## Do these first
 
-**A. Fix GitHub billing (5 minutes).** GitHub will not start any build until this is done.
-Open [Billing for Amanorsac-Studio](https://github.com/organizations/Amanorsac-Studio/settings/billing),
-fix the failed payment or raise the Actions spending limit, then tell Claude "billing is fixed".
-That produces the Windows app and plugin.
+**A. GitHub billing: done.** Builds run on every change. The newest Windows build is under
+[Actions](https://github.com/Amanorsac-Studio/Asaph-Choir/actions): open the latest run and download
+`Asaph-Choir-Windows`.
 
 **B. Harmony style: done.** Gospel and Smooth both approved on 2026-12-22. Gospel is the default;
 Smooth is one click away. If you later hear a bar that sounds wrong, tell Claude which one.
 
-**C. Test on your Windows PC (20 minutes, after A).** Unzip the Windows build and follow `INSTALL.txt`
+**C. Test on your Windows PC (20 minutes).** Unzip the Windows build and follow `INSTALL.txt`
 inside it: open the app first, then load the plugin in Studio One. Tell Claude what fails.
 
 The steps below are for the real voices.
@@ -119,7 +118,7 @@ prepares all configs; you launch the pod and paste credentials when Phase 2F sta
 | Step 2 stems exported | Alignment + QC of bootstrap data (Phase 2B 3–5) |
 | Step 4 toolchain ready | Phase 1: DiffSinger + OpenUtau integration, real proof-of-sound |
 | Steps 1+3 signed + recorded | Phase 2: data prep + cloud training of the 7 voices |
-| A billing fixed | Windows app and plugin, checked on every change |
+| C Windows test | Fixes from what you find |
 
 Questions or a step doesn't work as written → just reply in the session (or
 open a GitHub issue on the repo) and I'll fix it.

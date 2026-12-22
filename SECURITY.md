@@ -18,5 +18,5 @@ Checked 2026-12-22 on the prototype. Repeat before any public release.
 - [ ] Legal pages live and linked in the app (SEC-6)
 - [ ] Windows build and installer signed
 - [ ] Licence check uses a public key only
-- [ ] Windows pluginval pass at strictness 10 on the release build
+- [ ] Windows pluginval pass (prototype passed 2026-12-22) at strictness 10 on the release build
 - [ ] This table re-checked
