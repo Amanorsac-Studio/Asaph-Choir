@@ -19,6 +19,7 @@ each phase gate; Nene signs off before release builds.
 | Microsoft WebView2 SDK 1.0.2903.40 | Windows build dependency | BSD-3-Clause style per NuGet package (re-verify at release) | ✅ pending release check | loader is linked in | shows the editor inside the plugin; the runtime itself is part of Windows 11 |
 | Emscripten 3.1.74 | compiler | MIT / NCSA | ✅ | no (browser preview only) | builds the browser prototype |
 | pluginval | test tool | GPL-3.0 | ✅ as a tool | **never** | run in CI only; not linked or distributed |
+| Inno Setup 6 | installer builder (CI) | Inno Setup License | ✅ free to use, commercial included; publisher asks commercial users to buy a licence, decide before launch | setup stub only | Notice kept inside the installer program |
 | Crowd/room ambience beds (TBD) | audio | — | — | — | §7·5.4: consented recording, licensed library, or synthesized |
 
 ## Own assets (clean chain)

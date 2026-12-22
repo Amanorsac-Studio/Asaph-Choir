@@ -49,3 +49,10 @@ target_link_libraries(AsaphHostTest PRIVATE AsaphChoir asaph-core)
 target_compile_definitions(AsaphHostTest PRIVATE $<TARGET_PROPERTY:AsaphChoir,COMPILE_DEFINITIONS>
     ASAPH_DEMO="${CMAKE_SOURCE_DIR}/ui/src/demo.json")
 add_test(NAME host COMMAND AsaphHostTest)
+
+if(WIN32)
+    add_executable(AsaphCheck WIN32 installer/check.cpp)
+    set_target_properties(AsaphCheck PROPERTIES OUTPUT_NAME "Check Asaph Choir")
+    target_compile_definitions(AsaphCheck PRIVATE UNICODE _UNICODE NOMINMAX)
+    target_link_libraries(AsaphCheck PRIVATE shell32 ole32 version user32)
+endif()

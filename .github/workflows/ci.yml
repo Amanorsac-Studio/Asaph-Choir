@@ -106,13 +106,33 @@ jobs:
       - run: ctest --test-dir build-plugin -C Release --output-on-failure
       - name: Validate the plugin (strictness 10)
         run: ./tools/run_pluginval.ps1
-      - name: Package
+      - name: Build the installer
         shell: bash
         run: |
-          mkdir -p "out/Asaph Choir"
-          cp -r "build-plugin/plugin/AsaphChoir_artefacts/Release/VST3/Asaph Choir.vst3" "out/Asaph Choir/"
-          cp "build-plugin/plugin/AsaphChoir_artefacts/Release/Standalone/Asaph Choir.exe" "out/Asaph Choir/"
-          cp plugin/INSTALL.txt legal/THIRD_PARTY_NOTICES.txt "out/Asaph Choir/"
+          mkdir -p stage out
+          cp -r "build-plugin/plugin/AsaphChoir_artefacts/Release/VST3/Asaph Choir.vst3" stage/
+          cp "build-plugin/plugin/AsaphChoir_artefacts/Release/Standalone/Asaph Choir.exe" stage/
+          cp "build-plugin/plugin/Release/Check Asaph Choir.exe" legal/THIRD_PARTY_NOTICES.txt stage/
+          ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
+          [ -f "$ISCC" ] || choco install innosetup -y --no-progress
+          MSYS2_ARG_CONV_EXCL='*' "$ISCC" "/DStage=$(cygpath -w "$PWD/stage")" plugin/installer/AsaphChoir.iss
+          cp "stage/Install Asaph Choir.exe" plugin/INSTALL.txt out/
+      - name: Install it over a bad hand-made copy, check, validate, uninstall
+        shell: pwsh
+        run: |
+          $vst = "C:\Program Files\Common Files\VST3"
+          New-Item -ItemType Directory -Force $vst | Out-Null
+          Copy-Item "stage/Asaph Choir.vst3/Contents/x86_64-win/Asaph Choir.vst3" "$vst/Asaph Choir.vst3"
+          function Run($exe, $a) { $p = Start-Process $exe -ArgumentList $a -Wait -PassThru; if ($p.ExitCode -ne 0) { throw "$exe failed: $($p.ExitCode)" } }
+          Run "out/Install Asaph Choir.exe" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART"
+          $app = "C:\Program Files\Aquarii Audio\Asaph Choir"
+          Run "$app\Check Asaph Choir.exe" "/quiet"
+          ./tools/run_pluginval.ps1 "$vst/Asaph Choir.vst3"
+          Run "$app\unins000.exe" "/VERYSILENT /SUPPRESSMSGBOXES"
+          Start-Sleep 3
+          if (Test-Path "$vst/Asaph Choir.vst3") { throw "uninstall left the plugin behind" }
+          $p = Start-Process "stage/Check Asaph Choir.exe" -ArgumentList "/quiet" -Wait -PassThru
+          if ($p.ExitCode -ne 1) { throw "the check should fail when nothing is installed" }
       - uses: actions/upload-artifact@v4
         with:
           name: Asaph-Choir-Windows
