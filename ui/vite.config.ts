@@ -15,6 +15,7 @@ export default defineConfig({
     },
   ],
   base: "./",
+  esbuild: { charset: "ascii" },
   build: {
     outDir: "dist",
     modulePreload: false,

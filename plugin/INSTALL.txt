@@ -1,0 +1,24 @@
+ASAPH CHOIR - PROTOTYPE (Windows 10/11, 64-bit)
+
+TRY THE APP FIRST
+  Double-click "Asaph Choir.exe".
+  Windows may say "Windows protected your PC", because this test build is not
+  signed yet. Click "More info", then "Run anyway".
+  No sound? Click Options (top left) > Audio/MIDI Settings and pick your output.
+
+USE IT IN STUDIO ONE
+  1. Close Studio One.
+  2. Copy the folder "Asaph Choir.vst3" into:
+        C:\Program Files\Common Files\VST3
+  3. Open Studio One. It scans for new plugins as it starts.
+  4. In Browse > Instruments, open "Aquarii Audio" and drag "Asaph Choir" onto
+     an empty part of the song.
+  5. Press play in Studio One. The choir follows Studio One's tempo and position.
+  6. For separate outputs, open the Mixer, open the Instruments list, click the
+     arrow next to Asaph Choir, choose Expand, and tick Soprano, Alto, Tenor,
+     Bass and Congregation.
+
+KNOWN LIMITS
+  - The voices are a placeholder synthesiser, not trained singers.
+  - Tempo changes inside a song are not followed yet: use one steady tempo.
+  - If the window is blank, install Microsoft's free "WebView2 Runtime".

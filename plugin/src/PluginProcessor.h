@@ -49,6 +49,7 @@ public:
     Transport transport() const;
 
 private:
+    static BusesProperties buses();
     void timerCallback() override;
     std::string apply(const std::string& json);
 

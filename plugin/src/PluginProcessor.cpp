@@ -7,8 +7,8 @@ SharedLexicon::SharedLexicon() {
     words.load({BinaryData::en_lexicon_txt, static_cast<size_t>(BinaryData::en_lexicon_txtSize)});
 }
 
-static juce::AudioProcessor::BusesProperties buses() {
-    juce::AudioProcessor::BusesProperties p;
+AsaphProcessor::BusesProperties AsaphProcessor::buses() {
+    BusesProperties p;
     for (int b = 0; b < asaph::kNumBuses; ++b)
         p = p.withOutput(asaph::kBusNames[b], juce::AudioChannelSet::stereo(), b == asaph::kMix);
     return p;
@@ -47,7 +47,7 @@ void AsaphProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBu
             hostTempo_.store(bpm, std::memory_order_relaxed);
             if (info->getIsPlaying()) {
                 host = playing = true;
-                if (const auto ppq = info->getPpqPosition(); ppq && bpm > 0) at = juce::roundToInt64(*ppq * 60.0 / bpm * rate);
+                if (const auto ppq = info->getPpqPosition(); ppq && bpm > 0) at = static_cast<juce::int64>(std::llround(*ppq * 60.0 / bpm * rate));
                 else at = info->getTimeInSamples().orFallback(0);
             }
         }
@@ -61,6 +61,7 @@ void AsaphProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBu
     }
     shown_.store(at, std::memory_order_relaxed);
 
+    buffer.clear();                                     // before taking write pointers: JUCE tracks "is silent"
     asaph::Player::Outputs out{};
     for (int b = 0; b < juce::jmin(getBusCount(false), static_cast<int>(asaph::kNumBuses)); ++b) {
         if (getChannelCountOfBus(false, b) < 2) continue;
@@ -69,7 +70,6 @@ void AsaphProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBu
             if (ch < buffer.getNumChannels()) out[static_cast<size_t>(b)][static_cast<size_t>(c)] = buffer.getWritePointer(ch);
         }
     }
-    buffer.clear();
     player_.process(at, playing, out, buffer.getNumSamples());
 }
 

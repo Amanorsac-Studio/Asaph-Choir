@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(AsaphChoir VERSION 0.1.0 LANGUAGES CXX)
+project(AsaphChoir VERSION 0.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -8,6 +8,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 if(MSVC)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")  # no redistributable to install
     add_compile_options(/utf-8)
 endif()
 

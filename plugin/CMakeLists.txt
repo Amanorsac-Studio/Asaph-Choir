@@ -41,3 +41,11 @@ target_compile_definitions(AsaphChoir PUBLIC
 target_link_libraries(AsaphChoir
     PRIVATE asaph-core AsaphAssets juce::juce_audio_utils juce::juce_gui_extra
     PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags)
+
+# Drives the processor the way a DAW does: transport, bounce, stems, sessions.
+add_executable(AsaphHostTest tests/host_test.cpp)
+target_include_directories(AsaphHostTest PRIVATE src $<TARGET_PROPERTY:AsaphChoir,INCLUDE_DIRECTORIES>)
+target_link_libraries(AsaphHostTest PRIVATE AsaphChoir asaph-core)
+target_compile_definitions(AsaphHostTest PRIVATE $<TARGET_PROPERTY:AsaphChoir,COMPILE_DEFINITIONS>
+    ASAPH_DEMO="${CMAKE_SOURCE_DIR}/ui/src/demo.json")
+add_test(NAME host COMMAND AsaphHostTest)

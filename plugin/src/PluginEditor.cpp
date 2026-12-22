@@ -24,9 +24,9 @@ std::optional<Web::Resource> AsaphEditor::resource(const juce::String& path) {
         const auto* b = reinterpret_cast<const std::byte*>(data);
         return Web::Resource{{b, b + size}, mime};
     };
-    if (path == "/" || path == "/index.html") return make(BinaryData::index_html, BinaryData::index_htmlSize, "text/html");
-    if (path == "/app.js") return make(BinaryData::app_js, BinaryData::app_jsSize, "text/javascript");
-    if (path == "/app.css") return make(BinaryData::app_css, BinaryData::app_cssSize, "text/css");
+    if (path == "/" || path == "/index.html") return make(BinaryData::index_html, BinaryData::index_htmlSize, "text/html; charset=utf-8");
+    if (path == "/app.js") return make(BinaryData::app_js, BinaryData::app_jsSize, "text/javascript; charset=utf-8");
+    if (path == "/app.css") return make(BinaryData::app_css, BinaryData::app_cssSize, "text/css; charset=utf-8");
     return std::nullopt;
 }
 
