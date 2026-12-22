@@ -1,10 +1,20 @@
-# NENE_TODO — Your Part (the things only you can do)
+# NENE_TODO: Your Part (the things only you can do)
 
-Everything code-buildable is built and tested (see [README.md](README.md) status
-table). The project is now blocked on the steps below — they are yours because
-they need **your ears, your singers, your signatures, and your machine**.
-Work top to bottom; steps 1–4 can run in parallel. When a step is done, tell
-Claude Code and the next engineering phase unblocks.
+## Do these first
+
+**A. Fix GitHub billing (5 minutes).** GitHub will not start any build until this is done.
+Open [Billing for Amanorsac-Studio](https://github.com/organizations/Amanorsac-Studio/settings/billing),
+fix the failed payment or raise the Actions spending limit, then tell Claude "billing is fixed".
+That produces the Windows app and plugin.
+
+**B. Approve the harmony style (10 minutes).** Listen to the Gospel and Smooth demos, or press
+"Write alto and tenor" in the prototype. Judge the *notes*, not the voices. Tell Claude which style is
+right and which bars sound wrong.
+
+**C. Test on your Windows PC (20 minutes, after A).** Unzip the Windows build and follow `INSTALL.txt`
+inside it: open the app first, then load the plugin in Studio One. Tell Claude what fails.
+
+The steps below are for the real voices.
 
 ---
 
@@ -61,6 +71,7 @@ Claude Code and the next engineering phase unblocks.
 ---
 
 ## Step 4 — Set up your PC (Phase 0 toolchain)
+**Only needed for voice training work. You do not need it to test the plugin.**
 **Time: ~2 hours of installs, mostly unattended.**
 
 On your Windows machine, install:
@@ -75,7 +86,7 @@ On your Windows machine, install:
    conda create -n voicelab python=3.11 -y
    conda activate voicelab
    pip install -r voicelab/requirements.txt
-   python -m pytest voicelab/tests -q        # expect: 40 passed
+   python -m pytest voicelab/tests -q        # expect: all passed
    python voicelab/render_cli.py corpus/examples/amazing_grace_sat.json test.wav --autovoice gospel
    ```
    …and **listen to `test.wav`** — that's the whole pipeline singing a 3-part
@@ -88,9 +99,7 @@ On your Windows machine, install:
 
 ## Step 5 — Listening checkpoints (your standing role)
 You are the QA bar for everything audible:
-- **Now:** listen to the stub render — the *notes and voicing* (soprano/alto/
-  tenor movement) are the real Auto-Voice output. Does the gospel-parallel
-  voicing sound right to you? Report anything that doesn't.
+- **Now:** step B above.
 - **Phase 1:** the same score through a real (test-only) DiffSinger voicebank —
   "would I put this under a rehearsal video?"
 - **Phase 2:** per-voice audition renders at every training checkpoint.
@@ -111,7 +120,7 @@ prepares all configs; you launch the pod and paste credentials when Phase 2F sta
 | Step 2 stems exported | Alignment + QC of bootstrap data (Phase 2B 3–5) |
 | Step 4 toolchain ready | Phase 1: DiffSinger + OpenUtau integration, real proof-of-sound |
 | Steps 1+3 signed + recorded | Phase 2: data prep + cloud training of the 7 voices |
-| Nene passes Phase 1 listening | Phase 3: full standalone editor + render service build-out |
+| A billing fixed | Windows app and plugin, checked on every change |
 
 Questions or a step doesn't work as written → just reply in the session (or
 open a GitHub issue on the repo) and I'll fix it.

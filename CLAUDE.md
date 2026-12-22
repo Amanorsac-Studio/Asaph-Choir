@@ -9,31 +9,46 @@ python voicelab/autovoice_proto.py corpus/examples/melody_chords.json          #
 python corpus/coverage_report.py corpus/repertoire.md                          # phoneme coverage
 ```
 
-## C++ (theory + DSP engines — pure libs, no JUCE needed)
+## C++ engines (no JUCE needed)
 ```
 cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
 ctest --test-dir build --output-on-failure
+./build/asaph-render ui/src/demo.json out.wav [--autovoice gospel|smooth] [--stems DIR] [--crowd]
 ```
+Under AddressSanitizer set `ASAN_OPTIONS=alloc_dealloc_mismatch=0` (test_core counts allocations).
 
-## C++ plugin (Windows, requires JUCE — Phase 3+)
+## Plugin + Standalone (Windows, or Linux for checks)
+The editor bundle is embedded, so build it first.
 ```
-cmake -B build-plugin -DASAPH_BUILD_PLUGIN=ON -DCMAKE_BUILD_TYPE=Release
+cd ui && npm ci && npm run build && cd ..
+cmake -B build-plugin -DASAPH_BUILD_PLUGIN=ON            # add -DASAPH_JUCE_DIR=path to skip the JUCE download
 cmake --build build-plugin --config Release
-# Validate (Phase 4+): tools/run_pluginval.ps1
+ctest --test-dir build-plugin -C Release                 # includes a simulated DAW (plugin/tests/host_test.cpp)
+tools/run_pluginval.ps1                                  # strictness 10; required before calling plugin work done
+```
+Windows also needs the WebView2 SDK: see the `plugin-windows` job in `.github/workflows/ci.yml`.
+
+## Editor (React)
+```
+tools/build_wasm.sh                                      # engine for the browser, once per engine change (emsdk 3.1.74)
+cd ui && npm ci && npm test && npm run dev
 ```
 
-## UI (React piano roll)
+## Generated files (never hand-edit)
 ```
-cd ui && npm install && npm test && npm run dev
+python voicelab/export/make_fixtures.py                  # harmony and word fixtures for the C++ tests
+python voicelab/export/build_lexicon.py cmudict.dict     # data/lexicon/en_lexicon.txt
+python corpus/examples/make_demo.py                      # ui/src/demo.json
+node docs/amanorsac/make_pdf.cjs                         # one-page brief, from brief.html
 ```
+Python is the source of truth for Auto-Voice and word handling. Change a render's sound -> bump `kEngineVersion`.
 
-## Fixture regeneration
-The C++ theory tests consume fixtures generated from the Python reference:
-```
-python voicelab/export/make_fixtures.py    # regenerates engine-theory/tests/fixtures_generated.h
-```
-Never hand-edit `fixtures_generated.h`. Python is the source of truth for Auto-Voice behavior.
+## Architecture notes
+- The editor owns the project and undo history and sends the whole project to C++, which validates it
+  (`engine-core/src/score.cpp`). This replaces the brief's "C++ owns undo".
+- Messages: `ui/src/engine/juce.ts` <-> `plugin/src/PluginEditor.cpp`, event name `asaph`.
+- The browser preview uses the same C++ through WebAssembly (`ui/src/engine/browser.ts`).
 
 ## Rules
 - PROJECT_BRIEF.md §3 working agreement applies to every session.

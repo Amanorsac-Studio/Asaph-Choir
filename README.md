@@ -6,27 +6,31 @@ Congregation Mode (MULTITUDE). Full vision and build plan: [PROJECT_BRIEF.md](PR
 
 ## Status
 
+Working prototype. The singers are a **placeholder synthesiser**, not trained voices.
+
 | Area | State |
 |---|---|
-| Theory engine (key/scale, chords, Auto-Voice) | ✅ Python reference + C++ port, fixture-validated |
-| G2P (unified EN+Twi inventory, distribution) | ✅ implemented + tested |
-| Proof-of-sound pipeline (score → SAT → WAV) | ✅ working with stub synth (`voicelab/render_cli.py`) |
-| Ensemble + MULTITUDE DSP engines (C++) | ✅ implemented + tested |
-| Data tooling (QC report, coverage report, fixtures) | ✅ working |
-| Piano-roll UI (React) | 🚧 model + basic editor scaffold |
-| JUCE plugin shell | 🚧 scaffold (builds with `-DASAPH_BUILD_PLUGIN=ON` + JUCE) |
-| Trained voices | ⏳ waiting on recordings + signed agreements (**NENE_TODO.md**) |
+| Harmony engine (keys, chords, Auto-Voice) | Works. Python reference and C++ port, locked by fixtures |
+| Words (125k English words, Twi beta) | Works. Python and C++ locked by fixtures |
+| Choir sections and Congregation Mode | Works. All seven crowd controls change the sound |
+| Phrase rendering, cache, playback, stem export | Works (memory cache only; no disk cache yet) |
+| Editor | Works in the browser, the app and the plugin |
+| VST3 + Standalone | Builds and passes pluginval 10 on Linux. **Windows and Studio One not yet tested** |
+| Tempo changes inside a song | Not supported: one steady tempo |
+| Trained voices | Waiting on recordings and signed agreements ([NENE_TODO.md](NENE_TODO.md)) |
+
+## Layout
+
+`engine-theory` harmony, `engine-dsp` choir and crowd, `engine-core` words, singing, rendering
+and playback, `plugin` JUCE shell, `ui` editor, `voicelab` Python reference and data tools.
 
 ## Quick start
 
 ```bash
-pip install -r voicelab/requirements.txt
-python -m pytest voicelab/tests -q                       # 40 tests
+python -m pytest voicelab/tests -q
 cmake -B build && cmake --build build -j && ctest --test-dir build
-cd ui && npm install && npm test
-
-# Hear the pipeline (stub voices):
-python voicelab/render_cli.py corpus/examples/amazing_grace_sat.json out.wav --autovoice gospel
+./build/asaph-render ui/src/demo.json out.wav --crowd    # hear the engine
+cd ui && npm ci && npm test && npm run dev                # editor (needs tools/build_wasm.sh once)
 ```
 
 Build/test commands and conventions: [CLAUDE.md](CLAUDE.md).
