@@ -31,3 +31,51 @@ date,singer,part,session_type,song_or_block,language,takes,raw_minutes,usable_mi
 2026-12-22,A4,A,bootstrap,Deeper 7 medley (endings only),en,1,21.7,0.1,extra harmony layer; singer not confirmed
 2026-12-22,T3,T,bootstrap,Deeper 7 medley (endings only),en,1,21.7,0.5,extra harmony layer; singer not confirmed
 2026-12-22,T4,T,bootstrap,Deeper 7 medley (endings only),en,1,21.7,1.1,extra harmony layer; singer not confirmed
+# received 2026-12-22, third batch, 46 tracks. minutes = time actually singing. No two tracks are copies. Who sang which track is NOT confirmed.
+# Second-pass tracks: 31 doubles 3, 61 doubles 6, 11 doubles 1, 21 doubles 2 (voice matching agrees within the two English songs).
+2026-12-22,S1,,bootstrap,Luke medley,twi,1,15.5,9.9,cleanest set; bleed -22 dB or less; words needed
+2026-12-22,S2,,bootstrap,Luke medley,twi,1,15.5,10.0,cleanest set; bleed -22 dB or less; words needed
+2026-12-22,S3,,bootstrap,Luke medley,twi,1,15.5,10.0,cleanest set; bleed -22 dB or less; words needed
+2026-12-22,S4,,bootstrap,Luke medley,twi,1,15.5,10.1,cleanest set; bleed -22 dB or less; words needed
+2026-12-22,A1,,bootstrap,Luke medley,twi,1,15.5,9.9,cleanest set; bleed -22 dB or less; words needed
+2026-12-22,A2,,bootstrap,Luke medley,twi,1,15.5,9.9,cleanest set; bleed -22 dB or less; words needed
+2026-12-22,A3,,bootstrap,Luke medley,twi,1,15.5,9.9,cleanest set; bleed -22 dB or less; words needed
+2026-12-22,A4,,bootstrap,Luke medley,twi,1,15.5,10.0,cleanest set; bleed -22 dB or less; words needed
+2026-12-22,T1,,bootstrap,Luke medley,twi,1,15.5,9.8,cleanest set; bleed -22 dB or less; words needed
+2026-12-22,T2,,bootstrap,Luke medley,twi,1,15.5,9.8,cleanest set; bleed -22 dB or less; words needed
+2026-12-22,T3,,bootstrap,Luke medley,twi,1,15.5,9.8,cleanest set; bleed -22 dB or less; words needed
+2026-12-22,T4,,bootstrap,Luke medley,twi,1,15.5,9.9,cleanest set; bleed -22 dB or less; words needed
+2026-12-22,JED3,,bootstrap,New Wine Skin,en,1,13.6,4.6,37 clipped samples
+2026-12-22,JED31,,bootstrap,New Wine Skin,en,1,13.6,4.5,
+2026-12-22,JED6,,bootstrap,New Wine Skin,en,1,13.6,4.5,
+2026-12-22,JED61,,bootstrap,New Wine Skin,en,1,13.6,4.4,
+2026-12-22,M1,,bootstrap,New Wine Skin,en,1,13.6,4.8,bleed from M2 about -15 dB
+2026-12-22,M11,,bootstrap,New Wine Skin,en,1,13.6,4.7,
+2026-12-22,M2,,bootstrap,New Wine Skin,en,1,13.6,4.6,
+2026-12-22,M21,,bootstrap,New Wine Skin,en,1,13.6,4.6,
+2026-12-22,M3,,bootstrap,New Wine Skin,en,1,13.6,4.7,
+2026-12-22,M31,,bootstrap,New Wine Skin,en,1,13.6,4.7,
+2026-12-22,JED3,,bootstrap,More Than What People Say,en,1,11.6,2.9,
+2026-12-22,JED31,,bootstrap,More Than What People Say,en,1,11.6,2.9,
+2026-12-22,JED6,,bootstrap,More Than What People Say,en,1,11.6,3.0,
+2026-12-22,JED61,,bootstrap,More Than What People Say,en,1,11.6,3.0,
+2026-12-22,M1,,bootstrap,More Than What People Say,en,1,11.6,3.1,bleed from M2 about -14 dB
+2026-12-22,M11,,bootstrap,More Than What People Say,en,1,11.6,3.4,
+2026-12-22,M2,,bootstrap,More Than What People Say,en,1,11.6,3.0,
+2026-12-22,M21,,bootstrap,More Than What People Say,en,1,11.6,3.1,
+2026-12-22,M3,,bootstrap,More Than What People Say,en,1,11.6,3.1,
+2026-12-22,M31,,bootstrap,More Than What People Say,en,1,11.6,3.1,18 clipped samples
+2026-12-22,JED3,,bootstrap,New Wine medley,twi,1,26.2,7.0,words needed; faint other singers in the first 10 min
+2026-12-22,JED31,,bootstrap,New Wine medley,twi,1,26.2,5.2,words needed
+2026-12-22,JED4,,bootstrap,New Wine medley,twi,1,26.2,7.0,words needed
+2026-12-22,JED5,,bootstrap,New Wine medley,twi,1,26.2,3.5,words needed
+2026-12-22,JED6,,bootstrap,New Wine medley,twi,1,26.2,12.3,words needed
+2026-12-22,JED61,,bootstrap,New Wine medley,twi,1,26.2,4.5,words needed
+2026-12-22,JED62,,bootstrap,New Wine medley,twi,1,26.2,4.7,words needed
+2026-12-22,JED63,,bootstrap,New Wine medley,twi,1,26.2,4.4,words needed
+2026-12-22,M1,,bootstrap,New Wine medley,twi,1,26.2,13.0,words needed; bleed from M2 about -13 dB
+2026-12-22,M11,,bootstrap,New Wine medley,twi,1,26.2,6.2,words needed
+2026-12-22,M2,,bootstrap,New Wine medley,twi,1,26.2,11.9,words needed
+2026-12-22,M21,,bootstrap,New Wine medley,twi,1,26.2,4.4,words needed
+2026-12-22,M3,,bootstrap,New Wine medley,twi,1,26.2,7.8,words needed
+2026-12-22,M31,,bootstrap,New Wine medley,twi,1,26.2,5.6,words needed

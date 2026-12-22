@@ -20,6 +20,8 @@ each phase gate; Nene signs off before release builds.
 | Emscripten 3.1.74 | compiler | MIT / NCSA | ✅ | no (browser preview only) | builds the browser prototype |
 | pluginval | test tool | GPL-3.0 | ✅ as a tool | **never** | run in CI only; not linked or distributed |
 | Inno Setup 6 | installer builder (CI) | Inno Setup License | ✅ free to use, commercial included; publisher asks commercial users to buy a licence, decide before launch | setup stub only | Notice kept inside the installer program |
+| faster-whisper + Whisper base.en / small.en weights | speech recognition (analysis tool) | MIT (code and OpenAI weights) | ✅ as a tool | **never** | drafts lyrics and phrase times from the owner's recordings; output is checked by hand |
+| Resemblyzer 0.1.x incl. bundled speaker-encoder weights | voice matching (analysis tool) | Apache-2.0 (licence file in the package read 2026-12-22) | ✅ as a tool | **never** | only tells which tracks sound like the same person; nothing from it goes into a voice |
 | Crowd/room ambience beds (TBD) | audio | — | — | — | §7·5.4: consented recording, licensed library, or synthesized |
 
 ## Own assets (clean chain)
