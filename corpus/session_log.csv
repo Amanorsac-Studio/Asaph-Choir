@@ -2,3 +2,17 @@ date,singer,part,session_type,song_or_block,language,takes,raw_minutes,usable_mi
 # bootstrap example rows — replace with real inventory (§7·2B step 1):
 # 2026-08-20,SingerA,S,bootstrap,Song1 solo stem,en,4,12,8,untuned raw takes exported pre-Melodyne
 # 2026-08-20,SingerB,A,bootstrap,Song2 solo stem,twi,3,10,6,language tagged; needs MFA path
+# received 2026-12-22 (recording date not given). usable = sung time before phrase editing. Singer label = part + number in the file name;
+# assumes a number is the same person in both songs, to be confirmed.
+2026-12-22,S1,S,bootstrap,You are the Lord,en,1,1.3,1.1,48k/24-bit; no clipping; lyrics match
+2026-12-22,S2,S,bootstrap,You are the Lord,en,1,1.3,1.2,48k/24-bit; no clipping; lyrics match; quiet (peak -13.5 dB) but clean
+2026-12-22,A1,A,bootstrap,You are the Lord,en,1,1.3,1.1,48k/24-bit; no clipping; lyrics match; peak -0.5 dB: record lower; low rumble
+2026-12-22,A2,A,bootstrap,You are the Lord,en,1,1.3,1.1,48k/24-bit; no clipping; lyrics match
+2026-12-22,T1,T,bootstrap,You are the Lord,en,1,1.3,1.1,48k/24-bit; no clipping; lyrics match
+2026-12-22,T2,T,bootstrap,You are the Lord,en,1,1.3,1.1,48k/24-bit; no clipping; lyrics match
+2026-12-22,S1,S,bootstrap,Glory be to God,en,1,1.7,1.5,48k/24-bit; no clipping; lyrics match
+2026-12-22,S2,S,bootstrap,Glory be to God,en,1,1.7,1.5,48k/24-bit; no clipping; lyrics match
+2026-12-22,A1,A,bootstrap,Glory be to God,en,1,1.7,1.5,48k/24-bit; no clipping; lyrics match
+2026-12-22,A2,A,bootstrap,Glory be to God,en,1,1.7,1.5,48k/24-bit; no clipping; lyrics match
+2026-12-22,T1,T,bootstrap,Glory be to God,en,1,1.7,1.6,48k/24-bit; no clipping; lyrics match; low rumble
+2026-12-22,T2,T,bootstrap,Glory be to God,en,1,1.7,1.5,48k/24-bit; no clipping; lyrics match; noisiest of the set (floor -56 dB); low rumble
