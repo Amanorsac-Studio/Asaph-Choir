@@ -1,0 +1,117 @@
+#include "service.h"
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+
+namespace asaph {
+
+RenderService::RenderService(Player& p, int threads, size_t cacheBytes) : player_(p), maxBytes_(cacheBytes) {
+    if (threads <= 0) threads = std::clamp(static_cast<int>(std::thread::hardware_concurrency()) - 1, 1, 6);
+    for (int i = 0; i < threads; ++i) threads_.emplace_back([this] { work(); });
+}
+
+RenderService::~RenderService() {
+    { std::lock_guard l(m_); stop_ = true; }
+    wake_.notify_all();
+    for (auto& t : threads_) t.join();
+}
+
+RenderService::Audio RenderService::findLocked(std::uint64_t key) {
+    const auto it = cache_.find(key);
+    if (it == cache_.end()) return nullptr;
+    lru_.splice(lru_.begin(), lru_, it->second);
+    return it->second->audio;
+}
+
+void RenderService::setPlan(Plan plan, double playhead) {
+    std::lock_guard l(m_);
+    std::unordered_set<std::uint64_t> old;
+    for (const auto& p : plan_.phrases) old.insert(p.key);
+    plan_ = std::move(plan);
+    queue_.clear();
+    for (size_t i = 0; i < plan_.phrases.size(); ++i)
+        if (!findLocked(plan_.phrases[i].key)) queue_.push_back(i);
+    // Back of the queue renders first: fresh edits, then what plays next, crowd last.
+    const auto rank = [&](size_t i) {
+        const auto& p = plan_.phrases[i];
+        const double ahead = p.endSeconds >= playhead ? p.startSeconds - playhead : 1e5 + p.startSeconds;
+        return ahead + (old.contains(p.key) ? 1e6 : 0) + (p.bus == kCongregation ? 1e7 : 0);
+    };
+    std::stable_sort(queue_.begin(), queue_.end(), [&](size_t a, size_t b) { return rank(a) > rank(b); });
+    publishLocked();
+    wake_.notify_all();
+    idle_.notify_all();
+}
+
+void RenderService::work() {
+    std::unique_lock l(m_);
+    while (true) {
+        wake_.wait(l, [&] { return stop_ || !queue_.empty(); });
+        if (stop_) return;
+        const PhraseJob job = plan_.phrases[queue_.back()];
+        queue_.pop_back();
+        if (running_.contains(job.key) || cache_.contains(job.key)) continue;
+        running_.insert(job.key);
+        l.unlock();
+        auto audio = std::make_shared<const dsp::StereoBuffer>(renderPhrase(job));
+        l.lock();
+        running_.erase(job.key);
+        const size_t bytes = audio->left.size() * 2 * sizeof(float);
+        lru_.push_front({job.key, std::move(audio), bytes});
+        cache_[job.key] = lru_.begin();
+        bytes_ += bytes;
+        trimLocked();
+        publishLocked();
+        idle_.notify_all();
+    }
+}
+
+void RenderService::trimLocked() {
+    std::unordered_set<std::uint64_t> inUse;
+    for (const auto& p : plan_.phrases) inUse.insert(p.key);
+    for (auto it = lru_.end(); bytes_ > maxBytes_ && it != lru_.begin();) {
+        --it;
+        if (inUse.contains(it->key)) continue;
+        bytes_ -= it->bytes;
+        cache_.erase(it->key);
+        it = lru_.erase(it);
+    }
+}
+
+void RenderService::publishLocked() {
+    auto t = std::make_unique<Timeline>();
+    for (const auto& p : plan_.phrases)
+        if (const auto it = cache_.find(p.key); it != cache_.end())
+            t->clips.push_back({std::llround((p.startSeconds - kPreroll) * p.sampleRate), p.bus, it->second->audio});
+    player_.publish(std::move(t));
+}
+
+int RenderService::remainingLocked() const {
+    int n = 0;
+    for (const auto& p : plan_.phrases) n += !cache_.contains(p.key);
+    return n;
+}
+int RenderService::remaining() { std::lock_guard l(m_); return remainingLocked(); }
+
+bool RenderService::waitIdle(int ms) {
+    std::unique_lock l(m_);
+    return idle_.wait_for(l, std::chrono::milliseconds(ms), [&] { return remainingLocked() == 0; });
+}
+
+std::vector<RenderService::PhraseState> RenderService::phrases() {
+    std::lock_guard l(m_);
+    std::vector<PhraseState> out;
+    for (const auto& p : plan_.phrases) out.push_back({p.bus, p.startSeconds, p.endSeconds, cache_.contains(p.key)});
+    return out;
+}
+
+std::vector<RenderService::Audio> RenderService::audio(Plan& planOut) {
+    std::lock_guard l(m_);
+    planOut = plan_;
+    std::vector<Audio> out;
+    for (const auto& p : plan_.phrases) out.push_back(findLocked(p.key));
+    return out;
+}
+
+} // namespace asaph

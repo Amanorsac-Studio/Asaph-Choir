@@ -6,20 +6,13 @@ export interface Note {
   start: number;      // beats
   duration: number;   // beats
   pitch: number;      // MIDI
-  lyric?: string;
   phonemes?: string[];
-  melisma?: boolean;
+  melisma?: boolean;  // held: carries on the previous syllable
+  breath?: boolean;   // breathe after this note
   velocity?: number;  // 0..1
 }
 
 export type PartName = "S" | "A" | "T" | "B";
-
-export const PART_COLORS: Record<PartName, string> = {
-  S: "#e05c5c",
-  A: "#e0a04c",
-  T: "#4c8fe0",
-  B: "#5cb87a",
-};
 
 export const PART_RANGES: Record<PartName, [number, number]> = {
   S: [57, 77],  // A3–F5
@@ -76,13 +69,12 @@ export function splitNote(notes: Note[], id: string, atBeat: number): Note[] {
       out.push(n);
       continue;
     }
-    out.push({ ...n, duration: atBeat - n.start });
+    out.push({ ...n, duration: atBeat - n.start, breath: false });
     out.push({
       ...n,
       id: `${n.id}.b`,
       start: atBeat,
       duration: end - atBeat,
-      lyric: "-",
       melisma: true,
     });
   }
@@ -98,7 +90,7 @@ export function glueNotes(notes: Note[], id: string): Note[] {
   const b = sorted[i + 1];
   if (b.pitch !== a.pitch || Math.abs(b.start - (a.start + a.duration)) > EPS)
     return sorted;
-  const merged = { ...a, duration: b.start + b.duration - a.start };
+  const merged = { ...a, duration: b.start + b.duration - a.start, breath: b.breath };
   return sorted.filter((n) => n.id !== b.id).map((n) => (n.id === a.id ? merged : n));
 }
 
@@ -108,6 +100,36 @@ export function outOfRange(part: PartName, pitch: number): boolean {
   return pitch < lo || pitch > hi;
 }
 
+/** Give `ids` the right of way: other notes they overlap are trimmed, or removed if covered. */
+export function settle(notes: Note[], ids: ReadonlySet<string>): Note[] {
+  const winners = sortNotes(notes.filter((n) => ids.has(n.id)));
+  // Two moved notes cannot overlap each other either: the later start wins.
+  const kept: Note[] = [];
+  for (const w of winners) {
+    const prev = kept[kept.length - 1];
+    if (prev && prev.start + prev.duration > w.start + EPS) {
+      if (w.start - prev.start < 1 / 32) kept.pop();
+      else kept[kept.length - 1] = { ...prev, duration: w.start - prev.start };
+    }
+    kept.push(w);
+  }
+  let rest = notes.filter((n) => !ids.has(n.id));
+  for (const w of kept) {
+    const end = w.start + w.duration;
+    rest = rest.flatMap((n) => {
+      const nEnd = n.start + n.duration;
+      if (nEnd <= w.start + EPS || n.start >= end - EPS) return [n];
+      if (n.start < w.start - EPS) return [{ ...n, duration: w.start - n.start }];
+      if (nEnd > end + EPS) return [{ ...n, start: end, duration: nEnd - end }];
+      return [];
+    });
+  }
+  return sortNotes([...rest, ...kept]);
+}
+
+/** Slivers left by trimming are too short to sing. */
+export const newNoteOk = (n: Note) => n.duration >= 1 / 32;
+
 const MODES: Record<string, number[]> = {
   major: [0, 2, 4, 5, 7, 9, 11],
   minor: [0, 2, 3, 5, 7, 8, 10],
@@ -116,6 +138,12 @@ const MODES: Record<string, number[]> = {
 };
 
 const NOTE_PC: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+
+export const MODE_NAMES = Object.keys(MODES);
+export const TONICS = ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+const PITCH_NAMES = ["C", "C♯", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];
+export const pitchName = (p: number) => `${PITCH_NAMES[((p % 12) + 12) % 12]}${Math.floor(p / 12) - 1}`;
+export const inScale = (pitch: number, tonic: string, mode: string) => snapToScale(pitch, tonic, mode) === pitch;
 
 export function tonicPc(tonic: string): number {
   let pc = NOTE_PC[tonic[0].toUpperCase()];
@@ -133,11 +161,11 @@ export function snapToScale(pitch: number, tonic: string, mode: string): number 
   const degrees = MODES[mode];
   if (!degrees) throw new Error(`unsupported mode: ${mode}`);
   const t = tonicPc(tonic);
-  const inScale = (p: number) => degrees.includes((((p - t) % 12) + 12) % 12);
-  if (inScale(pitch)) return pitch;
+  const fits = (p: number) => degrees.includes((((p - t) % 12) + 12) % 12);
+  if (fits(pitch)) return pitch;
   for (let d = 1; d <= 6; d++) {
-    if (inScale(pitch - d)) return pitch - d;
-    if (inScale(pitch + d)) return pitch + d;
+    if (fits(pitch - d)) return pitch - d;
+    if (fits(pitch + d)) return pitch + d;
   }
   return pitch;
 }

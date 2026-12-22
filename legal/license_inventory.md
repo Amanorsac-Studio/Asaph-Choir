@@ -14,7 +14,11 @@ each phase gate; Nene signs off before release builds.
 | Community test voicebank (TBD) | voicebank | **NONCOMMERCIAL-TEST-ONLY** | ❌ | **never** | delete before release builds (§10.4) |
 | NSF-HiFiGAN community checkpoint | vocoder weights | **typically non-commercial** | ❌ | **never** | KNOWN TRAP (§7·2F): train/fine-tune our own (Path A) or verified-permissive alternative (Path B) |
 | VCTK / LibriTTS (if used for vocoder) | speech corpus | CC-BY (verify current terms) | pending verification | no (training only) | attribution required |
-| CMUdict (when adopted) | lexicon | BSD-like (verify) | pending verification | yes (data) | seed lexicon in-repo is original work |
+| CMUdict | lexicon | BSD-2-Clause style (read 2026-12-22, copy in `data/lexicon/CMUDICT_LICENSE`) | ✅ | yes (data) | the copyright notice must ship in the installer / About screen |
+| nlohmann/json 3.11.3 | C++ library | MIT (copy in `third_party/nlohmann/LICENSE.MIT`) | ✅ | yes (compiled in) | notice must ship |
+| Microsoft WebView2 SDK 1.0.2903.40 | Windows build dependency | BSD-3-Clause style per NuGet package (re-verify at release) | ✅ pending release check | loader is linked in | shows the editor inside the plugin; the runtime itself is part of Windows 11 |
+| Emscripten 3.1.74 | compiler | MIT / NCSA | ✅ | no (browser preview only) | builds the browser prototype |
+| pluginval | test tool | GPL-3.0 | ✅ as a tool | **never** | run in CI only; not linked or distributed |
 | Crowd/room ambience beds (TBD) | audio | — | — | — | §7·5.4: consented recording, licensed library, or synthesized |
 
 ## Own assets (clean chain)

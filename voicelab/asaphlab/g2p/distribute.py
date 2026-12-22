@@ -13,8 +13,12 @@ def tokenize_lyric(lyric: str):
     return lyric.split()
 
 
-def distribute(lyric: str, n_notes: int, language: str = "en", custom: dict | None = None):
-    """Returns a list of length n_notes. Each entry:
+def distribute(lyric: str, n_notes: int, language: str = "en", custom: dict | None = None,
+               held=None):
+    """`held` optionally marks notes (list of bool) that always continue the
+    previous syllable, e.g. the tail of a split note; they consume no token.
+
+    Returns a list of length n_notes. Each entry:
        {"syllable": str, "phonemes": [..], "melisma": bool}
     Extra notes beyond the tokens become melisma continuations of the last
     syllable; extra tokens raise ValueError (the UI shows this as a warning).
@@ -39,8 +43,12 @@ def distribute(lyric: str, n_notes: int, language: str = "en", custom: dict | No
                 text = tok if len(sylls) == 1 else f"{tok}[{j + 1}]"
                 queue.append((text, s, False))
 
-    if len(queue) > n_notes:
-        raise ValueError(f"{len(queue)} syllables for {n_notes} notes")
+    held = held or [False] * n_notes
+    if len(queue) > n_notes - sum(held):
+        raise ValueError(f"{len(queue)} syllables for {n_notes - sum(held)} notes")
+    for i, h in enumerate(held):
+        if h:
+            queue.insert(min(i, len(queue)), ("-", None, True))
 
     out, last = [], None
     for i in range(n_notes):

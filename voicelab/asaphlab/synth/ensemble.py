@@ -17,7 +17,9 @@ def clone_params(part_seed: int, n_singers: int):
     out = []
     for i in range(n_singers):
         out.append({
-            "detune_cents": float(rng.uniform(-18, 18)),
+            "detune_cents": float(rng.uniform(5, 18)),       # wander amplitude
+            "drift_hz": float(rng.uniform(0.15, 0.5)),
+            "drift_phase": float(rng.uniform(0, 2 * np.pi)),
             "onset_ms": float(rng.uniform(-40, 40)),
             "formant_shift": float(rng.uniform(-0.03, 0.03)),
             "vibrato_rate_jitter": float(rng.uniform(-0.6, 0.6)),
@@ -35,10 +37,12 @@ def stack(mono: np.ndarray, params: list, sr: int = SR):
     right = np.zeros(n, dtype=np.float64)
     for p in params:
         sig = mono.astype(np.float64)
-        # micro-detune via resampling (rate change ~= pitch shift for small cents)
-        ratio = 2.0 ** (p["detune_cents"] / 1200.0)
-        idx = np.clip(np.arange(n) * ratio, 0, n - 1)
-        sig = np.interp(idx, np.arange(n), sig)
+        # Pitch wanders around the true note (zero average), so a clone never
+        # sits sharp or flat and never slides out of time over a long phrase.
+        depth = p["detune_cents"] / 1200.0 * np.log(2)
+        w = 2 * np.pi * p["drift_hz"] / sr
+        idx = np.arange(n) + depth / w * np.sin(w * np.arange(n) + p["drift_phase"])
+        sig = np.interp(np.clip(idx, 0, n - 1), np.arange(n), sig)
         # onset scatter
         shift = int(p["onset_ms"] / 1000.0 * sr)
         sig = np.roll(sig, shift)

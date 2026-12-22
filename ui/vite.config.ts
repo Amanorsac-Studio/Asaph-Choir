@@ -1,10 +1,24 @@
-import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
 
-// Built bundle is embedded into the JUCE WebView (plugin/src/bridge).
-// Relative base so the plugin can serve it from a resource directory.
+// One classic script and one stylesheet with fixed names: the plugin embeds
+// both, and module scripts are not loadable from every WebView's custom scheme.
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: "classic-script",
+      enforce: "post",
+      transformIndexHtml: (html) =>
+        html.replace(/<script type="module" crossorigin/g, "<script defer").replace(/<link rel="stylesheet" crossorigin/g, '<link rel="stylesheet"').replace(" ws:", ""),
+      apply: "build",
+    },
+  ],
   base: "./",
-  build: { outDir: "dist" },
+  build: {
+    outDir: "dist",
+    modulePreload: false,
+    cssCodeSplit: false,
+    rollupOptions: { output: { format: "iife", entryFileNames: "app.js", assetFileNames: "app[extname]" } },
+  },
 });

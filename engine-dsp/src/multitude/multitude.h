@@ -23,7 +23,8 @@ struct MultitudeControls {                 // §8.5 panel, normalized 0..1 excep
 
 struct CrowdCloneParams {
     int seedIndex = 0;                     // which neural seed render to transform
-    double pitchDriftCents = 0.0;          // ±25–70 cents walk amplitude (§8.1)
+    double pitchDriftCents = 0.0;          // 25-70 cents wander around the true pitch (§8.1)
+    double driftPhase = 0.0;
     double driftRateHz = 0.0;              // 0.3–2 Hz wander
     double onsetDelayMs = 0.0;             // 40–160 ms
     double formantShift = 0.0;             // ±6%
@@ -35,15 +36,29 @@ struct CrowdCloneParams {
 // Number of neural seeds for a crowd size (8–16, §8.1).
 int seedCountFor(int crowdSize);
 
+// Octave of each seed: 0 = as written, -1 = men an octave down, +1 = octave up.
+std::vector<int> seedOctaves(int seedCount);
+
 // Deterministic clone draws. clones.size() == crowdSize; seedIndex < seedCount.
+// octaveMix sets how many clones sing the octave layers (0 = all in unison).
 std::vector<CrowdCloneParams> makeCrowdParams(std::uint64_t seed,
                                               const MultitudeControls& controls);
 
-// Clone-stage DSP: transform seed renders into the crowd bed (offline).
-// seeds[i] are mono renders of the melody line; returns the summed stereo crowd.
+// Clone-stage DSP: transform seed renders into the dry crowd bed (offline).
 StereoBuffer renderCrowd(const std::vector<std::vector<float>>& seeds,
                          const std::vector<CrowdCloneParams>& clones,
                          double sampleRate);
+
+// Venue: early reflections + long tail (§8.4). Extends the buffer by the tail.
+double roomDecaySeconds(double room);
+void applyRoom(StereoBuffer& crowd, double room, double distance, double sampleRate);
+
+// Crowd level follows the lead's phrase energy with a slow attack (§8.4).
+void applySwell(StereoBuffer& crowd, const std::vector<float>& lead, double swell, double sampleRate);
+
+// Crowd vs. choir: 0 = choir only, 0.5 = both full, 1 = crowd only.
+struct BlendGains { double choir, crowd; };
+BlendGains blendGains(double blend);
 
 // One-pole lowpass cutoff for a distance draw (consonant wash, §8.3).
 double distanceCutoffHz(double distance01);

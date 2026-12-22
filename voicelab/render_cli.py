@@ -54,11 +54,29 @@ def render_part(notes, tempo, language, seed, backend="stub"):
 def attach_lyrics(notes, lyric, language):
     if not lyric:
         return
-    syls = distribute(lyric, len(notes), language=language)
+    syls = distribute(lyric, len(notes), language=language,
+                      held=[bool(n.get("melisma")) for n in notes])
     for n, s in zip(notes, syls):
         n.setdefault("lyric", s["syllable"])
         n.setdefault("phonemes", s["phonemes"])
         n.setdefault("melisma", s["melisma"])
+
+
+def add_harmony(score, mode):
+    """Generate A/T from the S lane; the harmony sings the melody's words."""
+    parts, language = score["parts"], score.get("language", "en")
+    sop = parts["S"]["notes"]
+    # Lyrics must be on the melody first: the harmony parts copy them.
+    attach_lyrics(sop, parts["S"].get("lyric_line", ""), language)
+    gen = autovoice(sop, score["chords"], mode=mode)
+    for name in ("A", "T"):
+        parts[name] = {"notes": [
+            {"start": v.start, "duration": v.duration, "pitch": v.pitch}
+            for v in gen[name]]}
+        for n, s in zip(parts[name]["notes"], sop):
+            n["phonemes"] = s.get("phonemes", [])
+            n["lyric"] = s.get("lyric", "-")
+            n["melisma"] = s.get("melisma", False)
 
 
 def write_wav(path, data, sr=SR):
@@ -92,16 +110,7 @@ def main():
     parts = score["parts"]
 
     if args.autovoice:
-        sop = parts["S"]["notes"]
-        gen = autovoice(sop, score["chords"], mode=args.autovoice)
-        for name in ("A", "T"):
-            parts[name] = {"notes": [
-                {"start": v.start, "duration": v.duration, "pitch": v.pitch}
-                for v in gen[name]]}
-            lyr = " ".join(n.get("lyric", "-") for n in sop)
-            for n, s in zip(parts[name]["notes"], sop):
-                n["phonemes"] = s.get("phonemes", [])
-                n["lyric"] = s.get("lyric", "-")
+        add_harmony(score, args.autovoice)
 
     stems, length = {}, 0
     for name, part in parts.items():
