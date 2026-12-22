@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p ui/public
 SRC=(engine-theory/src/asaph_theory.cpp engine-dsp/src/ensemble/ensemble.cpp engine-dsp/src/multitude/multitude.cpp
-     engine-core/src/{g2p,score,voice,renderer,commands}.cpp engine-core/tools/wasm.cpp)
+     engine-core/src/{g2p,score,tempo,voice,renderer,commands}.cpp engine-core/tools/wasm.cpp)
 FLAGS=(-std=c++20 -O3 -Wno-c23-extensions -Iengine-theory/src -Iengine-dsp/src -Iengine-core/src -isystem third_party
        -sMODULARIZE -sEXPORT_NAME=AsaphEngine -sALLOW_MEMORY_GROWTH -sINITIAL_MEMORY=64MB -sSTACK_SIZE=1MB
        -sENVIRONMENT=web,worker,node -sFILESYSTEM=0

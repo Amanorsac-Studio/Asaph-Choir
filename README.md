@@ -16,7 +16,7 @@ Working prototype. The singers are a **placeholder synthesiser**, not trained vo
 | Phrase rendering, cache, playback, stem export | Works (memory cache only; no disk cache yet) |
 | Editor | Works in the browser, the app and the plugin |
 | VST3 + Standalone | Builds and passes pluginval 10 on Windows and Linux in CI. One-click installer. **Nene confirmed it works in their DAW on 2026-12-22**; sync, separate outputs and session reload not yet confirmed one by one |
-| Tempo changes inside a song | Not supported: one steady tempo |
+| Tempo changes inside a song | Works. Tempo track in the app and browser; in a DAW the plugin learns the tempo track as the song plays and saves it with the song |
 | Trained voices | Waiting on recordings and signed agreements ([NENE_TODO.md](NENE_TODO.md)) |
 
 ## Layout

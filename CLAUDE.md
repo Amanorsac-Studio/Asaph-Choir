@@ -47,6 +47,10 @@ Python is the source of truth for Auto-Voice and word handling. Change a render'
 ## Architecture notes
 - The editor owns the project and undo history and sends the whole project to C++, which validates it
   (`engine-core/src/score.cpp`). This replaces the brief's "C++ owns undo".
+- Tempo: `engine-core/src/tempo.h`. A DAW never reveals its tempo track ahead of the playhead, so `TempoFollower`
+  learns it during playback; it is saved in the DAW session as `host_tempo`, never in `.asaph` files. The audio thread
+  places audio by beat, with the tempo map that travels inside each `Timeline`. The same maths lives in
+  `ui/src/model/tempo.ts` and `voicelab/asaphlab/score.py`; tests in all three share one table of numbers.
 - Messages: `ui/src/engine/juce.ts` <-> `plugin/src/PluginEditor.cpp`, event name `asaph`.
 - The browser preview uses the same C++ through WebAssembly (`ui/src/engine/browser.ts`).
 

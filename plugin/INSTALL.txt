@@ -8,7 +8,12 @@ ASAPH CHOIR - PROTOTYPE (Windows 10/11, 64-bit)
      whether the plugin works and puts "Asaph Choir check.txt" on your desktop.
   4. Open Studio One, press F5, choose Instruments and search for Asaph.
 
+SONGS THAT CHANGE TEMPO
+  A DAW only tells a plugin the tempo at the playhead, so the choir learns your
+  tempo changes as the song plays. Play the song through once, then save it.
+  The first time it meets a change, a phrase may be slightly loose for a moment.
+  If you edit the tempo track later, play that part through again.
+
 KNOWN LIMITS
   - The voices are a placeholder synthesiser, not trained singers.
-  - Use one steady tempo: tempo changes inside a song are not followed yet.
   - Studio One Prime, and some older Artist versions, cannot load plugins.

@@ -7,6 +7,7 @@
 
 #include <nlohmann/json.hpp>
 #include "asaph_theory.h"
+#include "tempo.h"
 
 namespace asaph {
 
@@ -37,6 +38,7 @@ struct Strip { double level = 0.8; bool mute = false, solo = false; };
 struct Score {
     std::string title;
     double tempo = 72;
+    std::vector<TempoPoint> tempoChanges; // after the start, in order
     std::string tonic = "C", mode = "major", language = "en";
     std::vector<std::pair<double, std::string>> chords;
     std::map<std::string, Part> parts;   // S A T B
@@ -44,10 +46,15 @@ struct Score {
     std::map<std::string, Strip> mixer;  // S A T B, C = congregation, M = master
 };
 
+TempoMap tempoMap(const Score&);
+
 inline constexpr size_t kMaxJsonBytes = 8 * 1024 * 1024;
 inline const char* const kPartNames[] = {"S", "A", "T", "B"};
 
 Score scoreFromJson(const nlohmann::json&);              // throws std::invalid_argument
+// [{"start": beat, "bpm": n, "glide": bool}], bounded; throws.
+std::vector<TempoPoint> temposFromJson(const nlohmann::json&, size_t maxPoints, double lo, double hi);
+nlohmann::json temposToJson(const std::vector<TempoPoint>&);
 nlohmann::json parseJson(const std::string& text);       // size-capped; throws
 
 } // namespace asaph

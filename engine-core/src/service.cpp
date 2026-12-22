@@ -39,6 +39,9 @@ void RenderService::setPlan(Plan plan, double playhead) {
         return ahead + (old.contains(p.key) ? 1e6 : 0) + (p.bus == kCongregation ? 1e7 : 0);
     };
     std::stable_sort(queue_.begin(), queue_.end(), [&](size_t a, size_t b) { return rank(a) > rank(b); });
+    std::unordered_set<std::uint64_t> shapes;
+    for (const auto& p : plan_.phrases) shapes.insert(p.shape);
+    std::erase_if(takes_, [&](const auto& t) { return !shapes.contains(t.first); });
     publishLocked();
     wake_.notify_all();
     idle_.notify_all();
@@ -61,6 +64,8 @@ void RenderService::work() {
         lru_.push_front({job.key, std::move(audio), bytes});
         cache_[job.key] = lru_.begin();
         bytes_ += bytes;
+        if (std::any_of(plan_.phrases.begin(), plan_.phrases.end(), [&](const auto& p) { return p.shape == job.shape; }))
+            takes_[job.shape] = lru_.front().audio;
         trimLocked();
         publishLocked();
         idle_.notify_all();
@@ -81,9 +86,14 @@ void RenderService::trimLocked() {
 
 void RenderService::publishLocked() {
     auto t = std::make_unique<Timeline>();
-    for (const auto& p : plan_.phrases)
-        if (const auto it = cache_.find(p.key); it != cache_.end())
-            t->clips.push_back({std::llround((p.startSeconds - kPreroll) * p.sampleRate), p.bus, it->second->audio});
+    t->tempo = plan_.tempo;
+    t->rate = plan_.sampleRate;
+    for (const auto& p : plan_.phrases) {
+        const auto it = cache_.find(p.key);
+        if (it != cache_.end()) takes_[p.shape] = it->second->audio;
+        if (const auto take = takes_.find(p.shape); take != takes_.end())
+            t->clips.push_back({std::llround((p.startSeconds - kPreroll) * p.sampleRate), p.bus, take->second});
+    }
     player_.publish(std::move(t));
 }
 
@@ -97,6 +107,16 @@ int RenderService::remaining() { std::lock_guard l(m_); return remainingLocked()
 bool RenderService::waitIdle(int ms) {
     std::unique_lock l(m_);
     return idle_.wait_for(l, std::chrono::milliseconds(ms), [&] { return remainingLocked() == 0; });
+}
+
+bool RenderService::waitReady(double from, double to, int ms) {
+    std::unique_lock l(m_);
+    return idle_.wait_for(l, std::chrono::milliseconds(ms), [&] {
+        return std::none_of(plan_.phrases.begin(), plan_.phrases.end(), [&](const auto& p) {
+            const double tail = p.bus == kCongregation ? 6 : 2;     // room and release ring on
+            return p.startSeconds - kPreroll <= to && p.endSeconds + tail >= from && !cache_.contains(p.key);
+        });
+    });
 }
 
 std::vector<RenderService::PhraseState> RenderService::phrases() {

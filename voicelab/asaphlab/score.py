@@ -6,6 +6,7 @@ Schema (v1):
   "version": 1,
   "title": "...",
   "tempo_bpm": 72,
+  "tempo_changes": [{"start": 16.0, "bpm": 60, "glide": false}, ...],  # beats; optional
   "key": {"tonic": "G", "mode": "major"},
   "chords": [{"start": 0.0, "symbol": "G"}, ...],          # beats
   "parts": {
@@ -18,6 +19,7 @@ Schema (v1):
 """
 
 import json
+import math
 from .theory.scales import Key
 
 
@@ -54,5 +56,25 @@ def save_score(score, path):
         json.dump(score, f, indent=2)
 
 
-def beats_to_seconds(beats, tempo_bpm):
-    return beats * 60.0 / tempo_bpm
+def tempo_points(score):
+    """[(beat, bpm, glide)], the starting tempo first."""
+    changes = {c["start"]: (c["start"], c["bpm"], bool(c.get("glide")))
+               for c in score.get("tempo_changes", [])}
+    points = {0: (0, score.get("tempo_bpm", 72), False), **changes}
+    return [points[b] for b in sorted(points)]
+
+
+def beats_to_seconds(beats, points):
+    """Time of a beat; the same maths as engine-core/src/tempo.cpp."""
+    total = 0.0
+    for i, (start, bpm, _) in enumerate(points):
+        after = points[i + 1] if i + 1 < len(points) else None
+        if after is None or beats < after[0]:
+            d = beats - start
+        else:
+            d = after[0] - start
+        k = (after[1] - bpm) / (after[0] - start) if after and after[2] and d > 0 else 0
+        total += 60 / k * math.log1p(k * d / bpm) if k else 60 * d / bpm
+        if after is None or beats < after[0]:
+            break
+    return total

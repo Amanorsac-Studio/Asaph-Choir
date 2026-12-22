@@ -27,11 +27,11 @@ void Player::collect() {
     }
 }
 
-void Player::take() noexcept {
+bool Player::take() noexcept {
     if (fading_) {
-        if (fadeLeft_ > 0) return;
+        if (fadeLeft_ > 0) return false;
         const unsigned w = retireWrite_.load(std::memory_order_relaxed);
-        if (w - retireRead_.load(std::memory_order_acquire) >= retired_.size()) return; // ring full: retry next block
+        if (w - retireRead_.load(std::memory_order_acquire) >= retired_.size()) return false; // ring full: retry next block
         retired_[w % retired_.size()] = fading_;
         retireWrite_.store(w + 1, std::memory_order_release);
         fading_ = nullptr;
@@ -40,7 +40,9 @@ void Player::take() noexcept {
         fading_ = current_;
         current_ = next;
         fadeLeft_ = fading_ ? fadeLen_ : 0;
+        return true;
     }
+    return false;
 }
 
 void Player::render(const Timeline& t, std::int64_t pos, int offset, int n, const Outputs& out,
@@ -64,14 +66,37 @@ void Player::render(const Timeline& t, std::int64_t pos, int offset, int n, cons
     }
 }
 
-void Player::process(std::int64_t position, bool playing, const Outputs& out, int samples) noexcept {
+Player::Where Player::process(std::int64_t position, bool playing, const Outputs& out, int samples, const double* beat) noexcept {
     for (const auto& bus : out)
         for (float* ch : bus)
             if (ch) std::fill(ch, ch + samples, 0.0f);
-    take();
-    // Host positions can jitter by a sample between blocks; following that would click.
-    if (playing && expected_ >= 0 && std::abs(position - expected_) <= 2) position = expected_;
-    else if (playing && expected_ >= 0) transport_ = 0;                          // jump or loop: fade back in
+    const bool swapped = take();
+    if (beat && current_) {
+        position = current_->sampleAt(*beat);
+    } else if (swapped && fading_) {                                             // a new tempo keeps the beat
+        const auto same = current_->sampleAt(fading_->beatAt(position));
+        if (std::abs(same - position) > 2) position = same;
+    }
+    const Where where{position, beat ? *beat : current_ ? current_->beatAt(position) : 0.0};
+    if (swapped && fading_) {
+        // The old audio carries on from where it was; the new starts on the true
+        // position under cover of the crossfade.
+        fadePos_ = expected_ >= 0 ? expected_ : fading_->sampleAt(where.beat);
+        if (expected_ >= 0) {
+            expected_ = current_->sampleAt(fading_->beatAt(expected_));
+            const auto off = std::abs(position - expected_);
+            if (off > 2 && off < 6 * fadeLen_) expected_ = position;
+        }
+    }
+    // Host positions jitter by a sample, and run slightly off while a tempo change
+    // is being learned. Following that would click, so only real jumps are followed.
+    if (playing && expected_ >= 0 && position != expected_) {
+        const auto off = std::abs(position - expected_);
+        const bool sounding = current_ && std::any_of(current_->clips.begin(), current_->clips.end(),
+            [&](const Clip& c) { return c.start < expected_ + samples && c.end() > expected_; });
+        if (off <= 2 || (sounding && off < 6 * fadeLen_)) position = expected_;
+        else transport_ = 0;                                                     // jump or loop: fade back in
+    }
     if (!playing && transport_ > 0 && expected_ >= 0) position = expected_;      // fade out in place
 
     // Small slices keep gain and transport ramps smooth at any host block size.
@@ -88,7 +113,7 @@ void Player::process(std::int64_t position, bool playing, const Outputs& out, in
                 in0 = 1 - static_cast<float>(fadeLeft_) / static_cast<float>(fadeLen_);
                 fadeLeft_ = std::max(0, fadeLeft_ - n);
                 in1 = 1 - static_cast<float>(fadeLeft_) / static_cast<float>(fadeLen_);
-                if (fading_) render(*fading_, p, done, n, out, t0 * (1 - in0), transport_ * (1 - in1));
+                if (fading_) render(*fading_, fadePos_ + done, done, n, out, t0 * (1 - in0), transport_ * (1 - in1));
             }
             if (current_) render(*current_, p, done, n, out, t0 * in0, transport_ * in1);
         } else {
@@ -97,6 +122,7 @@ void Player::process(std::int64_t position, bool playing, const Outputs& out, in
         done += n;
     }
     expected_ = playing || transport_ > 0 ? position + samples : -1;
+    fadePos_ += samples;
 
     for (size_t b = 0; b < out.size(); ++b) {
         float pk = 0;
@@ -109,6 +135,7 @@ void Player::process(std::int64_t position, bool playing, const Outputs& out, in
         }
         if (pk > peak_[b].load(std::memory_order_relaxed)) peak_[b].store(pk, std::memory_order_relaxed);
     }
+    return where;
 }
 
 } // namespace asaph

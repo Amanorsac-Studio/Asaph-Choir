@@ -19,6 +19,8 @@ public:
 
     void setPlan(Plan, double playheadSeconds = 0);
     bool waitIdle(int milliseconds);
+    // Waits only for what sounds between two moments of the song.
+    bool waitReady(double fromSeconds, double toSeconds, int milliseconds);
 
     struct PhraseState { int bus; double start, end; bool ready; };
     std::vector<PhraseState> phrases();
@@ -45,6 +47,9 @@ private:
     struct Entry { std::uint64_t key; Audio audio; size_t bytes; };
     std::list<Entry> lru_;                                       // most recent first
     std::unordered_map<std::uint64_t, std::list<Entry>::iterator> cache_;
+    // The last finished take of each phrase in the plan. It keeps singing while
+    // the same music is redone at a new tempo.
+    std::unordered_map<std::uint64_t, Audio> takes_;
     size_t bytes_ = 0, maxBytes_;
     std::vector<std::thread> threads_;
 };

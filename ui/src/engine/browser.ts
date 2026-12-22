@@ -2,6 +2,7 @@
 // with Web Audio standing in for the plugin's player.
 import type { Project } from "../model/project";
 import { STRIP_LABELS } from "../model/project";
+import { TempoMap } from "../model/tempo";
 import { download, encodeWav, fileName, zip } from "./files";
 import { IDLE, type Engine, type Reply } from "./types";
 
@@ -84,6 +85,7 @@ const CACHE_BYTES = 500e6;
 export class BrowserEngine implements Engine {
   onStatus: Engine["onStatus"] = () => {};
   onProject: Engine["onProject"] = () => {};
+  onTempo: Engine["onTempo"] = () => {};
   private links: Link[] = [];
   private busy: boolean[] = [];
   private running = new Set<string>();
@@ -101,6 +103,7 @@ export class BrowserEngine implements Engine {
   private playing = false;
   private origin = 0;       // context time of song second 0
   private parked = 0;
+  private tempo = new TempoMap(76);   // of the plan being played
   private failure = "";
 
   async init() {
@@ -122,6 +125,10 @@ export class BrowserEngine implements Engine {
     const r = replies[0].reply!;
     if (r.error) { this.adopted = mine; this.plan = []; return r; }
     this.adopted = mine;
+    // A new tempo keeps the beat, not the clock time.
+    const tempo = new TempoMap(p.tempo_bpm, p.tempo_changes), here = this.seconds(), there = tempo.seconds(this.tempo.beats(here));
+    this.tempo = tempo;
+    if (Math.abs(there - here) > 1e-4) { this.parked = there; this.origin -= there - here; if (this.playing) this.silence(); }
     this.known = new Set(this.plan.map((x) => x.key));
     this.plan = r.phrases as Phrase[];
     this.gains = r.gains as number[];
@@ -200,7 +207,8 @@ export class BrowserEngine implements Engine {
   }
   private seconds() { return this.playing && this.ctx ? Math.max(0, this.ctx.currentTime - this.origin) : this.parked; }
 
-  play(from: number) {
+  play(beat: number) {
+    const from = this.tempo.seconds(beat);
     const ctx = this.audio();
     void ctx.resume();
     this.silence();
@@ -243,7 +251,7 @@ export class BrowserEngine implements Engine {
     if (this.playing && this.plan.length && seconds > end) { this.stop(); this.parked = 0; }
     const phrases = this.plan.map((p) => ({ bus: p.bus, start: p.start, end: p.end, ready: this.cache.has(p.key) }));
     this.onStatus({
-      ...IDLE, playing: this.playing, seconds: this.seconds(), phrases, remaining: phrases.filter((p) => !p.ready).length,
+      ...IDLE, playing: this.playing, seconds: this.seconds(), beat: this.tempo.beats(this.seconds()), phrases, remaining: phrases.filter((p) => !p.ready).length,
       peaks: this.strips.length && this.playing ? this.strips.map((s) => { s.meter.getFloatTimeDomainData(this.wave); let k = 0; for (const v of this.wave) k = Math.max(k, Math.abs(v)); return k; }) : IDLE.peaks,
     });
   }

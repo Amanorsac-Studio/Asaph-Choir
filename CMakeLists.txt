@@ -37,7 +37,7 @@ add_test(NAME dsp COMMAND test-dsp)
 # ---- engine-core: lyrics, placeholder singer, rendering, playback -----------
 find_package(Threads REQUIRED)
 add_library(asaph-core STATIC
-    engine-core/src/g2p.cpp engine-core/src/score.cpp engine-core/src/voice.cpp
+    engine-core/src/g2p.cpp engine-core/src/score.cpp engine-core/src/tempo.cpp engine-core/src/voice.cpp
     engine-core/src/renderer.cpp engine-core/src/player.cpp engine-core/src/service.cpp
     engine-core/src/commands.cpp engine-core/src/wav.cpp)
 target_include_directories(asaph-core PUBLIC engine-core/src)

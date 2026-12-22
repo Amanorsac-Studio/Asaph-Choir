@@ -58,3 +58,11 @@ def test_notes_marked_held_do_not_take_a_syllable():
     for part in "SAT":
         assert [bool(n["melisma"]) for n in score["parts"][part]["notes"]] == [False, True, False]
         assert score["parts"][part]["notes"][2]["phonemes"][0] == "S"
+
+
+def test_tempo_map_matches_the_engine():       # same numbers in engine-core/tests/test_core.cpp
+    from asaphlab.score import beats_to_seconds, tempo_points
+    points = tempo_points({"tempo_bpm": 120, "tempo_changes": [
+        {"start": 8, "bpm": 120, "glide": True}, {"start": 4, "bpm": 60}]})
+    for beat, seconds in [(-2, -1), (4, 2), (5, 2.892574), (8, 4.772589), (10, 5.772589)]:
+        assert abs(beats_to_seconds(beat, points) - seconds) < 1e-6

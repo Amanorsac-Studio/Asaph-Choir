@@ -1,6 +1,7 @@
 // The .asaph project (the same JSON the engine reads) plus undo history.
 import demo from "../demo.json";
 import { MODE_NAMES, sortNotes, tonicPc, type Note, type PartName } from "./notes";
+import type { TempoChange } from "./tempo";
 
 export const PARTS: PartName[] = ["S", "A", "T", "B"];
 export type StripName = PartName | "C" | "M";
@@ -31,7 +32,8 @@ export interface Chord { start: number; symbol: string }
 export interface Project {
   version: 1;
   title: string;
-  tempo_bpm: number;
+  tempo_bpm: number;            // at the start
+  tempo_changes: TempoChange[]; // after the start, in order
   beats_per_bar: number;
   language: "en" | "twi";
   key: { tonic: string; mode: string };
@@ -42,7 +44,7 @@ export interface Project {
   lyrics_linked: boolean;
 }
 
-export const LIMITS = { fileBytes: 4_000_000, notes: 4000, chords: 2000, lyric: 20000, title: 120, chord: 16, beats: 4000 };
+export const LIMITS = { fileBytes: 4_000_000, notes: 4000, chords: 2000, lyric: 20000, title: 120, chord: 16, beats: 4000, tempos: 500, bpm: [30, 240] as const };
 
 const num = (v: unknown, fallback: number, lo: number, hi: number) =>
   typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback;
@@ -107,7 +109,14 @@ export function readProject(raw: unknown): Project {
   return {
     version: 1,
     title: text(j.title, LIMITS.title) || "Untitled",
-    tempo_bpm: num(j.tempo_bpm, 76, 30, 240),
+    tempo_bpm: num(j.tempo_bpm, 76, ...LIMITS.bpm),
+    tempo_changes: (Array.isArray(j.tempo_changes) ? j.tempo_changes : [])
+      .slice(0, LIMITS.tempos)
+      .map(obj)
+      .filter((x) => typeof x.bpm === "number" && typeof x.start === "number" && x.start > 0)
+      .map((x) => ({ start: num(x.start, 0, 0, LIMITS.beats), bpm: num(x.bpm, 76, ...LIMITS.bpm), glide: x.glide === true }))
+      .sort((a, b) => a.start - b.start)
+      .filter((x, i, all) => all[i + 1]?.start !== x.start),
     beats_per_bar: Math.round(num(j.beats_per_bar, 4, 2, 12)),
     language: j.language === "twi" ? "twi" : "en",
     key: { tonic, mode },

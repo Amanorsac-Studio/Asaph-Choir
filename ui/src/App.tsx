@@ -9,6 +9,7 @@ import {
   demoProject, emptyProject, historyReducer, LIMITS, newId, PARTS, readProject, startHistory, STRIP_LABELS, STRIPS,
   type Crowd, type Part, type Project, type StripName,
 } from "./model/project";
+import { TempoMap, type TempoChange } from "./model/tempo";
 
 const GRIDS: [string, string][] = [["1", "1 beat"], ["0.5", "1/2 beat"], ["0.25", "1/4 beat"], ["0.125", "1/8 beat"], ["0.3333333333333333", "Triplet"]];
 const PHONES = "AA AE AH AO AW AY B CH D DH EH ER EY F G HH IH IY JH K L M N NG OW OY P R S SH T TH UH UW V W Y Z ZH".split(" ");
@@ -35,6 +36,8 @@ export default function App() {
   const [voicing, setVoicing] = useState<Voicing>("gospel");
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
   const [chordAt, setChordAt] = useState<{ beat: number; x: number; y: number } | null>(null);
+  const [tempoAt, setTempoAt] = useState<{ beat: number; x: number; y: number } | null>(null);
+  const [track, setTrack] = useState<TempoChange[]>([]);   // the DAW's, as far as it has been heard
   const [cursor, setCursor] = useState(0);
   const [busy, setBusy] = useState("");
 
@@ -60,6 +63,7 @@ export default function App() {
       const now = performance.now();
       if (now - last > 66) { last = now; setStatus(s); }
     };
+    engine.onTempo = setTrack;
     engine.onProject = (raw) => { try { dispatch({ type: "load", project: readProject(raw) }); } catch (e) { say((e as Error).message, true); } };
     engine.init().then(({ project: saved, plugin: p }) => {
       if (saved) dispatch({ type: "load", project: readProject(saved) });
@@ -155,9 +159,16 @@ export default function App() {
   };
 
   // ---- transport and files ----
-  const tempo = status.hostTempo || project.tempo_bpm;
-  const seek = (beat: number) => { setCursor(beat); if (live.current.playing && !live.current.host) engine.play(beat * 60 / tempo); };
-  const toggle = () => { if (live.current.host) return; live.current.playing ? engine.stop() : engine.play(cursor * 60 / tempo); };
+  const fromHost = plugin && track.length > 0;
+  const tempos = useMemo(() => (fromHost ? track : new TempoMap(project.tempo_bpm, project.tempo_changes).points), [fromHost, track, project.tempo_bpm, project.tempo_changes]);
+  const setTempo = (beat: number, bpm: number, glide: boolean) => {
+    if (!(bpm >= LIMITS.bpm[0] && bpm <= LIMITS.bpm[1])) return say(`Tempo must be between ${LIMITS.bpm[0]} and ${LIMITS.bpm[1]}.`, true);
+    edit((s) => (beat <= 0 ? { ...s, tempo_bpm: bpm }
+      : { ...s, tempo_changes: [...s.tempo_changes.filter((t) => t.start !== beat), { start: beat, bpm, glide }].sort((a, b) => a.start - b.start).slice(0, LIMITS.tempos) }));
+    setTempoAt(null);
+  };
+  const seek = (beat: number) => { setCursor(beat); if (live.current.playing && !live.current.host) engine.play(beat); };
+  const toggle = () => { if (live.current.host) return; live.current.playing ? engine.stop() : engine.play(cursor); };
   const file = async (label: string, job: () => Promise<string | void>) => {
     setBusy(label);
     try { const m = await job(); if (m) say(m); } catch (e) { say((e as Error).message, true); }
@@ -229,8 +240,8 @@ export default function App() {
       <section className="song" aria-label="Song settings">
         <Field id="title" label="Song" value={project.title} maxLength={LIMITS.title} className="wide" onCommit={(v) => edit((s) => ({ ...s, title: v.trim() || "Untitled" }))} />
         {plugin && status.hostTempo
-          ? <div className="field"><span>Tempo</span><b>{status.hostTempo.toFixed(1)} (DAW)</b></div>
-          : <Field id="tempo" label="Tempo" type="number" value={String(project.tempo_bpm)} maxLength={6} onCommit={(v) => { const t = Number(v); if (t >= 30 && t <= 240) edit((s) => ({ ...s, tempo_bpm: t })); else say("Tempo must be between 30 and 240.", true); }} />}
+          ? <div className="field"><span>Tempo</span><b title="The choir learns your DAW's tempo changes as the song plays, and saves them with the song.">{status.hostTempo.toFixed(1)} (DAW)</b></div>
+          : <Field id="tempo" label={project.tempo_changes.length ? "Starting tempo" : "Tempo"} type="number" value={String(project.tempo_bpm)} maxLength={6} onCommit={(v) => setTempo(0, Number(v), false)} />}
         <Pick id="meter" label="Beats in a bar" value={String(project.beats_per_bar)} options={["2", "3", "4", "5", "6", "7", "9", "12"]} onChange={(v) => edit((s) => ({ ...s, beats_per_bar: Number(v) }))} />
         <Pick id="tonic" label="Key" value={project.key.tonic} options={TONICS.includes(project.key.tonic) ? TONICS : [project.key.tonic, ...TONICS]} onChange={(v) => edit((s) => ({ ...s, key: { ...s.key, tonic: v } }))} />
         <Pick id="mode" label="Scale" value={project.key.mode} options={MODE_NAMES.map((m) => [m, m[0].toUpperCase() + m.slice(1)])} onChange={(v) => edit((s) => ({ ...s, key: { ...s.key, mode: v } }))} />
@@ -278,7 +289,9 @@ export default function App() {
             <div className="group"><Btn aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(14, z / 1.3))}>−</Btn><Btn aria-label="Zoom in" onClick={() => setZoom((z) => Math.min(160, z * 1.3))}>+</Btn></div>
           </div>
           <Roll project={project} part={part} tool={tool} grid={Number(grid)} snapKey={snapKey} zoom={zoom} selected={selected} syllables={syllables} status={live} follow={follow}
-            onSelect={setSelected} onPart={setPart} onNotes={setNotes} onSeek={seek} onChord={(beat, p) => setChordAt({ beat: project.chords.find((c) => c.start === beat)?.start ?? beat, ...p })} />
+            onSelect={setSelected} onPart={setPart} onNotes={setNotes} onSeek={seek} tempos={tempos}
+            onTempo={(beat, p) => { setChordAt(null); if (fromHost) say("In a DAW, change the tempo in the DAW. Play through the change once and the choir learns it."); else setTempoAt({ beat: project.tempo_changes.find((t) => t.start >= beat && t.start < beat + 1)?.start ?? beat, ...p }); }}
+            onChord={(beat, p) => { setTempoAt(null); setChordAt({ beat: project.chords.find((c) => c.start === beat)?.start ?? beat, ...p }); }} />
           <div className="words">
             <label htmlFor="lyrics">Words <small>one syllable per note; <b>-</b> holds a note, <b>+</b> joins syllables</small></label>
             <textarea id="lyrics" rows={2} value={lyric} maxLength={LIMITS.lyric} spellCheck={false} onChange={(e) => setLyric(e.target.value)} placeholder="Type the words here" />
@@ -334,15 +347,33 @@ export default function App() {
 
       {chordAt && <ChordBox key={chordAt.beat} at={chordAt} bar={Math.floor(chordAt.beat / project.beats_per_bar) + 1} beat={(chordAt.beat % project.beats_per_bar) + 1}
         value={project.chords.find((c) => c.start === chordAt.beat)?.symbol ?? ""} onDone={(v) => void setChord(chordAt.beat, v)} onClose={() => setChordAt(null)} />}
+      {tempoAt && <TempoBox key={`t${tempoAt.beat}`} at={tempoAt} bar={Math.floor(tempoAt.beat / project.beats_per_bar) + 1} beat={(tempoAt.beat % project.beats_per_bar) + 1}
+        bpm={Math.round(new TempoMap(project.tempo_bpm, project.tempo_changes).bpm(tempoAt.beat) * 10) / 10} now={project.tempo_changes.find((t) => t.start === tempoAt.beat)}
+        onDone={(bpm, glide) => setTempo(tempoAt.beat, bpm, glide)} onClose={() => setTempoAt(null)}
+        onRemove={() => { edit((s) => ({ ...s, tempo_changes: s.tempo_changes.filter((t) => t.start !== tempoAt.beat) })); setTempoAt(null); }} />}
       {note && <div className={note.bad ? "toast bad" : "toast"} role={note.bad ? "alert" : "status"}>{note.text}</div>}
     </div>
+  );
+}
+
+const boxStyle = (at: { x: number; y: number }, tall: number) => ({ left: Math.max(16, Math.min(at.x - 20, window.innerWidth - 256)), top: Math.min(at.y + 14, window.innerHeight - tall) });
+
+function TempoBox({ at, bar, beat, bpm, now, onDone, onRemove, onClose }: { at: { x: number; y: number; beat: number }; bar: number; beat: number; bpm: number; now?: TempoChange; onDone: (bpm: number, glide: boolean) => void; onRemove: () => void; onClose: () => void }) {
+  const [v, setV] = useState(String(bpm)), [glide, setGlide] = useState(!!now?.glide);
+  return (
+    <form className="chordbox" style={boxStyle(at, 190)} onSubmit={(e) => { e.preventDefault(); onDone(Number(v), glide); }} onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
+      <label htmlFor="bpm">Tempo from bar {bar}, beat {beat}</label>
+      <input id="bpm" autoFocus inputMode="decimal" value={v} maxLength={6} autoComplete="off" onFocus={(e) => e.target.select()} onChange={(e) => setV(e.target.value)} />
+      {at.beat > 0 && <label className="check"><input id="glide" type="checkbox" checked={glide} onChange={(e) => setGlide(e.target.checked)} />Slide here from the tempo before</label>}
+      <div><Btn className="primary" type="submit">Set</Btn>{now && <Btn onClick={onRemove}>Remove</Btn>}<Btn onClick={onClose}>Cancel</Btn></div>
+    </form>
   );
 }
 
 function ChordBox({ at, bar, beat, value, onDone, onClose }: { at: { x: number; y: number }; bar: number; beat: number; value: string; onDone: (v: string) => void; onClose: () => void }) {
   const [v, setV] = useState(value);
   return (
-    <form className="chordbox" style={{ left: Math.max(16, Math.min(at.x - 20, window.innerWidth - 256)), top: Math.min(at.y + 14, window.innerHeight - 130) }}
+    <form className="chordbox" style={boxStyle(at, 130)}
       onSubmit={(e) => { e.preventDefault(); onDone(v); }} onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
       <label htmlFor="chord">Chord at bar {bar}, beat {beat}</label>
       <input id="chord" autoFocus value={v} maxLength={LIMITS.chord} autoComplete="off" onChange={(e) => setV(e.target.value)} placeholder="G, Em7, C/E" />

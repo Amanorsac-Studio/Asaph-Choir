@@ -96,7 +96,11 @@ static void planning(const Lexicon& lex) {
     CHECK(plan(song(json::array({note(0, 1, 67)}), "", true)).phrases.size() == 2, "congregation adds a layer");
     json lots = json::array();
     for (int i = 0; i < 80; ++i) lots.push_back(note(i, 1, 60));
-    for (const auto& p : plan(song(lots)).phrases) CHECK(p.endSeconds - p.startSeconds <= 16.01, "long runs are split");
+    for (const auto& p : plan(song(lots)).phrases) CHECK(p.endSeconds - p.startSeconds <= 10.01, "long runs are split every 20 beats");
+    auto fast = song(lots);
+    fast["tempo_changes"] = json::array({{{"start", 7}, {"bpm", 200}}});
+    const auto x = plan(song(lots)), y = plan(fast);
+    CHECK(x.phrases.size() == y.phrases.size() && x.phrases[2].shape == y.phrases[2].shape, "a new tempo never regroups the notes");
 }
 
 static void singing(const Lexicon& lex) {
@@ -119,6 +123,97 @@ static void singing(const Lexicon& lex) {
         for (float v : a.left) { CHECK(std::isfinite(v), "finite"); peak = std::max(peak, std::abs(v)); }
         CHECK(peak > 0.05f && peak < 1.2f, "sensible level " + std::to_string(peak));
     }
+}
+
+// A DAW playing `truth` from beat a to b. Returns how often the choir was re-planned.
+static int listen(TempoFollower& f, const TempoMap& truth, double a, double b, double block, double* worst = nullptr) {
+    int plans = 0;
+    for (double t = truth.seconds(a); t < truth.seconds(b); t += block) {
+        const double beat = truth.beats(t);
+        if (f.observe(beat, truth.bpm(beat), block, true)) { f.planned(); ++plans; }
+    }
+    if (worst) {                                                // error in the length of any half-beat heard
+        *worst = 0;
+        for (double x = a + 0.5; x < b - 0.5; x += 0.5)
+            *worst = std::max(*worst, std::abs((f.map().seconds(x) - f.map().seconds(a)) - (truth.seconds(x) - truth.seconds(a))));
+    }
+    return plans;
+}
+
+static void tempo(const Lexicon& lex) {
+    const TempoMap m({{0, 120}, {4, 60}, {8, 120, true}});       // same numbers in ui/src/model and voicelab
+    for (auto [beat, sec] : {std::pair{-2.0, -1.0}, {4.0, 2.0}, {5.0, 2.892574}, {8.0, 4.772589}, {10.0, 5.772589}})
+        CHECK(std::abs(m.seconds(beat) - sec) < 1e-6 && std::abs(m.beats(sec) - beat) < 1e-5, "beat " + std::to_string(beat));
+
+    for (double block : {64 / 48000.0, 512 / 48000.0, 2048 / 44100.0, 8192 / 48000.0}) {
+        const auto at = " with blocks of " + std::to_string(block);
+        const TempoMap steps({{0, 76}, {32, 92}, {64, 70}});
+        double off = 0;
+        TempoFollower f;
+        CHECK(!f.known(), "knows nothing yet");
+        CHECK(listen(f, steps, 0, 96, block, &off) <= 6 && off < 0.002, "learns steps, off by " + std::to_string(off) + at);
+        CHECK(f.map().points().size() == 3, "three tempos, got " + std::to_string(f.map().points().size()) + at);
+        CHECK(listen(f, steps, 0, 96, block * 0.77) == 0, "second pass changes nothing" + at);
+        CHECK(listen(f, steps, 40, 48, block) + listen(f, steps, 40, 48, block) + listen(f, steps, 10, 90, block) == 0, "loops and jumps change nothing" + at);
+        listen(f, TempoMap({{0, 76}, {32, 100}, {64, 70}}), 30, 40, block);
+        CHECK(std::abs(f.map().bpm(63) - 100) < 1e-6 && f.map().bpm(65) == 70 && f.map().bpm(10) == 76, "an edited tempo keeps the rest" + at);
+        const TempoMap moved({{0, 76}, {40, 92}, {64, 70}});
+        listen(f, moved, 0, 96, block);
+        CHECK(listen(f, moved, 0, 96, block, &off) == 0 && off < 0.02, "follows a moved change, off by " + std::to_string(off) + at);
+    }
+    for (double block : {128 / 48000.0, 1024 / 48000.0}) {       // a slide changes the tempo in every block
+        const TempoMap slide({{0, 90}, {16, 90}, {24, 60, true}, {40, 60}});
+        TempoFollower f;
+        double off = 0;
+        const int plans = listen(f, slide, 0, 40, block, &off);
+        CHECK(plans < 40 && off < 0.012, "learns a slide, plans " + std::to_string(plans) + ", off by " + std::to_string(off));
+        const int again = listen(f, slide, 0, 40, block * 0.9, &off);
+        CHECK(again <= 2 && off < 0.012, "slide settles, plans " + std::to_string(again) + ", off by " + std::to_string(off));
+    }
+    {
+        TempoFollower f;
+        f.observe(12, 90, 0.01, false);
+        f.planned();
+        CHECK(f.observe(12, 95, 0.01, false) && f.map() == TempoMap(95), "a new song tempo is taken while stopped");
+        for (double bad : {0.0, -5.0, 1e9, std::nan("")}) CHECK(!f.observe(0, bad, 0.01, true) && f.map() == TempoMap(95), "nonsense tempo ignored");
+        CHECK(!f.observe(std::nan(""), 95, 0.01, true), "nonsense position ignored");
+    }
+
+    auto j = song(json::array({note(0, 2, 67), note(2, 4, 69), note(8, 1, 67)}), "how sweet sound");
+    const auto plain = planScore(scoreFromJson(j), lex, 48000);
+    j["tempo_changes"] = json::array({{{"start", 4}, {"bpm", 60}}});
+    const auto slow = planScore(scoreFromJson(j), lex, 48000);
+    CHECK(std::abs(slow.phrases[0].notes[1].duration - 3) < 1e-9, "a held note stretches across the change");
+    CHECK(std::abs(slow.phrases[1].startSeconds - 6) < 1e-9, "later phrases move");
+    CHECK(slow.phrases[0].key != plain.phrases[0].key && slow.phrases[0].shape == plain.phrases[0].shape, "same music, new take");
+    CHECK(slow.phrases[0].shape != slow.phrases[1].shape, "different music");
+    for (const json& bad : {json("x"), json::array({1}), json::array({{{"start", 1}}}), json(std::vector<json>(501, json{{"start", 1}, {"bpm", 90}}))}) {
+        j["tempo_changes"] = bad;
+        try { scoreFromJson(j); CHECK(false, "accepted bad tempo list"); } catch (const std::exception&) {}
+    }
+
+    // While a phrase is redone at a new tempo, the earlier take keeps singing.
+    Player p;
+    RenderService s(p, 1);
+    s.setPlan(plain);
+    CHECK(s.waitReady(0, 1, 30000), "first phrase ready");
+    std::vector<float> l(480), r(480);
+    Player::Outputs out{};
+    out[kMix] = {l.data(), r.data()};
+    float gap = 1;
+    double beat = 0;
+    for (int i = 0; i < 280; ++i) {
+        if (i == 150) s.setPlan(slow);
+        beat = i * 0.01 * 2;                                    // the DAW runs at 120 to beat 4 ...
+        if (i > 200) beat = 4 + (i - 200) * 0.01;               // ... and at 60 from there
+        const auto w = p.process(0, true, out, 480, &beat);
+        CHECK(w.beat == beat, "reports the DAW's beat");
+        float pk = 0;
+        for (float v : l) pk = std::max(pk, std::abs(v));
+        if (i > 20) gap = std::min(gap, pk);
+    }
+    CHECK(gap > 0.003f, "no hole in the singing, quietest block " + std::to_string(gap));
+    CHECK(s.waitIdle(30000), "finishes");
 }
 
 static std::unique_ptr<Timeline> constant(float v, int bus = kSoprano) {
@@ -166,6 +261,20 @@ static void audioThread() {
     partial[kMix] = out[kMix];
     for (int i = 0; i < 20; ++i) p.process(i * 512, true, partial, 512);
     CHECK(std::abs(mix[500] - 0.4f) < 0.01f, "mix works without stem outputs");
+    {
+        // Internal transport: a new tempo keeps the beat, not the clock time.
+        Player q;
+        q.prepare(48000);
+        auto a = constant(0.1f), b = constant(0.1f);
+        a->tempo = TempoMap(120);
+        b->tempo = TempoMap(60);
+        q.publish(std::move(a));
+        auto w = q.process(24000, true, partial, 480);
+        CHECK(w.position == 24000 && std::abs(w.beat - 1) < 1e-6, "half a second is beat 1 at 120");
+        q.publish(std::move(b));
+        w = q.process(24480, true, partial, 480);
+        CHECK(std::abs(w.beat - 1.02) < 1e-3 && std::abs(w.position - 48960) < 4, "still beat 1 at 60");
+    }
     CHECK(softLimit(0.5f) == 0.5f && softLimit(50.f) <= 1.f && softLimit(-50.f) >= -1.f, "limiter");
 }
 
@@ -228,6 +337,7 @@ int main() {
     untrustedInput();
     planning(lex);
     singing(lex);
+    tempo(lex);
     audioThread();
     service(lex);
     requests(lex);

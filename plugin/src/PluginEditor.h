@@ -25,6 +25,7 @@ private:
 
     AsaphProcessor& processor_;
     int seenRevision_;
+    int seenTempo_ = -1;
     bool ready_ = false;
     std::unique_ptr<juce::FileChooser> chooser_;
     juce::ThreadPool files_{1};                         // disk writes, off the message thread

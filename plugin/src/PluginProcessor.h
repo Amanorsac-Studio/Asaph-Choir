@@ -42,28 +42,38 @@ public:
     asaph::RenderService& service() { return service_; }
     asaph::Player& player() { return player_; }
     const asaph::Lexicon& lexicon() const { return lexicon_->words; }
-    void play(double fromSeconds);
+    void play(double fromBeat);
     void stop() { playing_ = false; }
 
-    struct Transport { bool playing, host; double seconds, tempo; };
+    struct Transport { bool playing, host; double seconds, beat, tempo; };
     Transport transport() const;
+    std::vector<asaph::TempoPoint> hostTempos() const;  // what the DAW's tempo track is known to do
+    std::atomic<int> tempoRevision{0};
 
 private:
     static BusesProperties buses();
     void timerCallback() override;
-    std::string apply(const std::string& json);
+    std::string applyLocked(const std::string& json);
+    void followTempoLocked();
 
     juce::SharedResourcePointer<SharedLexicon> lexicon_;
     asaph::Player player_;
     asaph::RenderService service_{player_};
     mutable std::mutex projectLock_;                    // never taken by processBlock
     std::string project_;
-    double renderedRate_ = 0, renderedTempo_ = 0;
+    double renderedRate_ = 0;
+    asaph::TempoMap plannedTempo_;                      // what the current plan was made for
+    asaph::TempoFollower follower_;                     // guarded by projectLock_
+
+    // What the DAW said about each block, on its way off the audio thread.
+    struct Heard { double beat, bpm, seconds; bool playing; };
+    std::array<Heard, 4096> heard_{};
+    juce::AbstractFifo heardFifo_{4096};
 
     std::atomic<double> rate_{48000}, hostTempo_{0};
     std::atomic<bool> playing_{false}, hostPlaying_{false};
-    std::atomic<juce::int64> position_{0}, seek_{-1};   // samples, internal transport
-    std::atomic<juce::int64> shown_{0};
+    std::atomic<juce::int64> position_{0};              // samples, internal transport
+    std::atomic<double> seek_{-1}, shownSeconds_{0}, shownBeat_{0};
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AsaphProcessor)
 };

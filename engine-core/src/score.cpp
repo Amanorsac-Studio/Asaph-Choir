@@ -74,6 +74,31 @@ Part partFromJson(const json& j, const std::string& name) {
 
 } // namespace
 
+std::vector<TempoPoint> temposFromJson(const json& j, size_t maxPoints, double lo, double hi) {
+    if (!j.is_array() || j.size() > maxPoints) bad("bad tempo list");
+    std::vector<TempoPoint> out;
+    for (const auto& x : j) {
+        if (!x.is_object() || !x.contains("start") || !x.contains("bpm")) bad("a tempo change needs start and bpm");
+        out.push_back({num(x, "start", 0, 0, 1e6), num(x, "bpm", 72, lo, hi), flag(x, "glide")});
+    }
+    return out;
+}
+
+json temposToJson(const std::vector<TempoPoint>& points) {
+    json out = json::array();
+    for (const auto& p : points) {
+        out.push_back({{"start", p.beat}, {"bpm", p.bpm}});
+        if (p.glide) out.back()["glide"] = true;
+    }
+    return out;
+}
+
+TempoMap tempoMap(const Score& s) {
+    std::vector<TempoPoint> p{{0, s.tempo}};
+    p.insert(p.end(), s.tempoChanges.begin(), s.tempoChanges.end());
+    return TempoMap(std::move(p));
+}
+
 json parseJson(const std::string& text) {
     if (text.size() > kMaxJsonBytes) bad("project is too large");
     // Reject deep nesting: a project is at most a handful of levels.
@@ -93,6 +118,7 @@ Score scoreFromJson(const json& j) {
     Score s;
     s.title = str(j, "title", "", 200);
     s.tempo = num(j, "tempo_bpm", 72, 30, 240);
+    if (const auto t = j.find("tempo_changes"); t != j.end() && !t->is_null()) s.tempoChanges = temposFromJson(*t, 500, 30, 240);
     s.language = str(j, "language", "en", 8);
     if (s.language != "en" && s.language != "twi") bad("unsupported language");
     if (const auto k = j.find("key"); k != j.end() && k->is_object()) {

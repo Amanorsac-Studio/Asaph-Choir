@@ -11,7 +11,7 @@
 
 namespace asaph {
 
-inline constexpr int kEngineVersion = 2;                        // bump to invalidate caches
+inline constexpr int kEngineVersion = 3;                        // bump to invalidate caches
 enum Bus { kMix = 0, kSoprano, kAlto, kTenor, kBass, kCongregation, kNumBuses };
 inline const char* const kBusNames[kNumBuses] = {"Mix", "Soprano", "Alto", "Tenor", "Bass", "Congregation"};
 
@@ -23,15 +23,19 @@ struct PhraseJob {
     Crowd crowd;                                                // Congregation only
     double sampleRate = 48000;
     std::uint64_t key = 0;                                      // hash of everything above but the start
+    std::uint64_t shape = 0;                                    // same music at the same beats, whatever the tempo
 };
 
 struct Plan {
     std::vector<PhraseJob> phrases;                             // in timeline order
     std::map<std::string, int> extraSyllables;                  // part -> words with no note
     double seconds = 0;
+    TempoMap tempo;
+    double sampleRate = 48000;
 };
 
-Plan planScore(const Score&, const Lexicon&, double sampleRate);
+// `hostTempo`, when given, replaces the project's own tempo.
+Plan planScore(const Score&, const Lexicon&, double sampleRate, const TempoMap* hostTempo = nullptr);
 
 // Pure and thread-safe. Sample 0 sits kPreroll before startSeconds.
 dsp::StereoBuffer renderPhrase(const PhraseJob&);

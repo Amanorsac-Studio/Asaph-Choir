@@ -14,7 +14,7 @@ AsaphProcessor::BusesProperties AsaphProcessor::buses() {
     return p;
 }
 
-AsaphProcessor::AsaphProcessor() : AudioProcessor(buses()) { startTimerHz(8); }
+AsaphProcessor::AsaphProcessor() : AudioProcessor(buses()) { startTimerHz(20); }
 
 bool AsaphProcessor::isBusesLayoutSupported(const BusesLayout& l) const {
     if (l.getMainOutputChannelSet() != juce::AudioChannelSet::stereo()) return false;
@@ -28,38 +28,49 @@ void AsaphProcessor::prepareToPlay(double sampleRate, int) {
     if (before > 0) position_ = static_cast<juce::int64>(static_cast<double>(position_.load()) * sampleRate / before);
     player_.prepare(sampleRate);
     std::lock_guard l(projectLock_);
-    if (!project_.empty() && renderedRate_ != sampleRate) apply(project_);
+    if (!project_.empty() && renderedRate_ != sampleRate) applyLocked(project_);
 }
 
 void AsaphProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi) {
     juce::ScopedNoDenormals noDenormals;
     midi.clear();
-    // A bounce runs faster than real time and must contain every phrase, so an
-    // offline render (never a live one) is allowed to wait for the workers.
-    if (isNonRealtime()) service_.waitIdle(120000);
-
     const double rate = rate_.load(std::memory_order_relaxed);
     bool playing = false, host = false;
     juce::int64 at = 0;
+    double beat = 0;
+    bool hasBeat = false;
+    const double length = buffer.getNumSamples() / rate;
     if (auto* head = getPlayHead(); head != nullptr && wrapperType != wrapperType_Standalone) {
         if (const auto info = head->getPosition()) {
             const double bpm = info->getBpm().orFallback(0.0);
             hostTempo_.store(bpm, std::memory_order_relaxed);
             if (info->getIsPlaying()) {
                 host = playing = true;
-                if (const auto ppq = info->getPpqPosition(); ppq && bpm > 0) at = static_cast<juce::int64>(std::llround(*ppq * 60.0 / bpm * rate));
+                if (const auto ppq = info->getPpqPosition(); ppq && bpm > 0) { beat = *ppq; hasBeat = true; }
                 else at = info->getTimeInSamples().orFallback(0);
             }
+            if (bpm > 0)
+                if (const auto w = heardFifo_.write(1); w.blockSize1 > 0) heard_[static_cast<size_t>(w.startIndex1)] = {beat, bpm, length, hasBeat};
         }
     }
     hostPlaying_.store(host, std::memory_order_relaxed);
     if (!host) {
-        if (const auto s = seek_.exchange(-1); s >= 0) position_ = s;
+        if (const double s = seek_.exchange(-1); s >= 0) { beat = s; hasBeat = true; }
         playing = playing_.load();
         at = position_.load();
-        if (playing) position_ = at + buffer.getNumSamples();
     }
-    shown_.store(at, std::memory_order_relaxed);
+
+    // A bounce runs faster than real time and must be right the first time, so an
+    // offline render (never a live one) learns the tempo and waits for the singers.
+    if (isNonRealtime()) {
+        double from = static_cast<double>(at) / rate;
+        {
+            std::lock_guard l(projectLock_);
+            followTempoLocked();
+            if (hasBeat) from = plannedTempo_.seconds(beat);
+        }
+        service_.waitReady(from, from + 2 * length, 120000);
+    }
 
     buffer.clear();                                     // before taking write pointers: JUCE tracks "is silent"
     asaph::Player::Outputs out{};
@@ -70,19 +81,38 @@ void AsaphProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBu
             if (ch < buffer.getNumChannels()) out[static_cast<size_t>(b)][static_cast<size_t>(c)] = buffer.getWritePointer(ch);
         }
     }
-    player_.process(at, playing, out, buffer.getNumSamples());
+    const auto where = player_.process(at, playing, out, buffer.getNumSamples(), hasBeat ? &beat : nullptr);
+    if (!host) position_ = where.position + (playing ? buffer.getNumSamples() : 0);
+    shownSeconds_.store(static_cast<double>(where.position) / rate, std::memory_order_relaxed);
+    shownBeat_.store(where.beat, std::memory_order_relaxed);
 }
 
-std::string AsaphProcessor::apply(const std::string& json) {
+// Reads what the audio thread heard and plans again if the tempo track is not
+// what the choir was rendered for.
+void AsaphProcessor::followTempoLocked() {
+    bool due = false;
+    const auto before = follower_.map();
+    const bool knew = follower_.known();
+    heardFifo_.read(heardFifo_.getNumReady()).forEach([&](int i) {
+        const auto& h = heard_[static_cast<size_t>(i)];
+        due |= follower_.observe(h.beat, h.bpm, h.seconds, h.playing);
+    });
+    if (knew != follower_.known() || !(before == follower_.map())) ++tempoRevision;
+    if (due && !project_.empty()) applyLocked(project_);
+}
+
+std::string AsaphProcessor::applyLocked(const std::string& json) {
     try {
-        auto score = asaph::scoreFromJson(asaph::parseJson(json));
-        if (const double t = hostTempo_; t >= 30 && t <= 240) score.tempo = t;  // the DAW is the clock
+        const auto score = asaph::scoreFromJson(asaph::parseJson(json));
         const double rate = rate_;
         const auto gains = asaph::busGains(score);
         for (int b = 0; b < asaph::kNumBuses; ++b) player_.setGain(b, gains[static_cast<size_t>(b)]);
-        service_.setPlan(asaph::planScore(score, lexicon_->words, rate), static_cast<double>(shown_.load()) / rate);
+        // In a DAW, the DAW is the clock.
+        auto plan = asaph::planScore(score, lexicon_->words, rate, follower_.known() ? &follower_.map() : nullptr);
+        plannedTempo_ = plan.tempo;
+        service_.setPlan(std::move(plan), plannedTempo_.seconds(shownBeat_));
+        follower_.planned();
         renderedRate_ = rate;
-        renderedTempo_ = score.tempo;
         return {};
     } catch (const std::exception& e) {
         return e.what();
@@ -91,7 +121,7 @@ std::string AsaphProcessor::apply(const std::string& json) {
 
 std::string AsaphProcessor::setProject(const std::string& json) {
     std::lock_guard l(projectLock_);
-    auto error = apply(json);
+    auto error = applyLocked(json);
     if (error.empty()) project_ = json;
     return error;
 }
@@ -99,30 +129,51 @@ std::string AsaphProcessor::setProject(const std::string& json) {
 std::string AsaphProcessor::project() const { std::lock_guard l(projectLock_); return project_; }
 
 void AsaphProcessor::timerCallback() {
-    const double t = hostTempo_;
-    if (t < 30 || t > 240) return;
+    if (isNonRealtime()) return;                        // a bounce keeps its own time
     std::lock_guard l(projectLock_);
-    if (!project_.empty() && std::abs(t - renderedTempo_) > 1e-4) apply(project_);
+    followTempoLocked();
 }
 
 void AsaphProcessor::play(double from) {
-    seek_ = static_cast<juce::int64>(juce::jmax(0.0, from) * rate_);
+    seek_ = juce::jlimit(0.0, 1e6, from);
     playing_ = true;
 }
 
 AsaphProcessor::Transport AsaphProcessor::transport() const {
     const bool host = hostPlaying_;
-    return {host || playing_, host, static_cast<double>(shown_.load()) / rate_, wrapperType == wrapperType_Standalone ? 0.0 : hostTempo_.load()};
+    return {host || playing_, host, shownSeconds_, shownBeat_, wrapperType == wrapperType_Standalone ? 0.0 : hostTempo_.load()};
 }
 
 void AsaphProcessor::getStateInformation(juce::MemoryBlock& dest) {
-    const auto p = project();
+    auto p = project();
+    if (const auto tempos = hostTempos(); !p.empty() && !tempos.empty()) {  // so a reopened song needs no relearning
+        auto j = asaph::parseJson(p);
+        j["host_tempo"] = asaph::temposToJson(tempos);
+        p = j.dump();
+    }
     dest.replaceAll(p.data(), p.size());
+}
+
+std::vector<asaph::TempoPoint> AsaphProcessor::hostTempos() const {
+    std::lock_guard l(projectLock_);
+    return follower_.known() ? follower_.map().points() : std::vector<asaph::TempoPoint>{};
 }
 
 void AsaphProcessor::setStateInformation(const void* data, int size) {
     if (data == nullptr || size <= 0 || static_cast<size_t>(size) > asaph::kMaxJsonBytes) return;
-    if (setProject({static_cast<const char*>(data), static_cast<size_t>(size)}).empty()) ++projectRevision;
+    try {
+        auto j = asaph::parseJson({static_cast<const char*>(data), static_cast<size_t>(size)});
+        std::vector<asaph::TempoPoint> tempos;
+        if (j.is_object() && j.contains("host_tempo")) {
+            tempos = asaph::temposFromJson(j["host_tempo"], asaph::TempoFollower::kMaxPoints, asaph::TempoFollower::kMinBpm, asaph::TempoFollower::kMaxBpm);
+            j.erase("host_tempo");
+        }
+        asaph::scoreFromJson(j);                        // throws before anything has changed
+        std::lock_guard l(projectLock_);
+        if (!tempos.empty()) { follower_.load(std::move(tempos)); ++tempoRevision; }
+        const auto text = j.dump();
+        if (applyLocked(text).empty()) { project_ = text; ++projectRevision; }
+    } catch (const std::exception&) {}                  // a damaged session changes nothing
 }
 
 juce::AudioProcessorEditor* AsaphProcessor::createEditor() { return new AsaphEditor(*this); }

@@ -13,6 +13,10 @@ Smooth is one click away. If you later hear a bar that sounds wrong, tell Claude
 the choir follows start, stop and jumps; your work is there after saving and reopening the song; the
 separate outputs work.
 
+**D. Test tempo changes (10 minutes).** Install the newest build. In your DAW, add a tempo change halfway
+through a song, play it once from the start, then play it again. The choir should stay on the beat both times.
+Then save, close and reopen the song: it should be right straight away.
+
 The steps below are for the real voices.
 
 ---

@@ -54,6 +54,7 @@ void AsaphEditor::receive(const juce::var& v) {
         json reply = json::object();
         if (type == "ready") {
             ready_ = true;
+            seenTempo_ = -1;                            // a new page has not seen the DAW's tempos
             const auto text = processor_.project();
             reply["project"] = text.empty() ? json() : asaph::parseJson(text);
             reply["standalone"] = processor_.wrapperType == juce::AudioProcessor::wrapperType_Standalone;
@@ -62,7 +63,7 @@ void AsaphEditor::receive(const juce::var& v) {
         } else if (type == "command") {
             reply = asaph::runCommand(data, processor_.lexicon());
         } else if (type == "play") {
-            processor_.play(data.value("from", 0.0));
+            processor_.play(data.value("beat", 0.0));
         } else if (type == "stop") {
             processor_.stop();
         } else if (type == "export") {
@@ -90,8 +91,12 @@ void AsaphEditor::timerCallback() {
         left += !p.ready;
     }
     for (int b = 0; b < asaph::kNumBuses; ++b) peaks.push_back(processor_.player().peak(b));
-    send({{"type", "status"}, {"data", {{"playing", t.playing}, {"host", t.host}, {"seconds", t.seconds}, {"hostTempo", t.tempo},
+    send({{"type", "status"}, {"data", {{"playing", t.playing}, {"host", t.host}, {"seconds", t.seconds}, {"beat", t.beat}, {"hostTempo", t.tempo},
                                         {"remaining", left}, {"phrases", phrases}, {"peaks", peaks}}}});
+    if (const int r = processor_.tempoRevision; r != seenTempo_) {
+        seenTempo_ = r;
+        send({{"type", "tempo"}, {"data", asaph::temposToJson(processor_.hostTempos())}});
+    }
     if (const int r = processor_.projectRevision; r != seenRevision_) {
         seenRevision_ = r;
         send({{"type", "project"}, {"data", asaph::parseJson(processor_.project())}});

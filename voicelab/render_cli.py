@@ -22,7 +22,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent))
-from asaphlab.score import load_score, beats_to_seconds
+from asaphlab.score import beats_to_seconds, load_score, tempo_points
 from asaphlab.g2p.distribute import distribute
 from asaphlab.theory.autovoice import autovoice
 from asaphlab.synth import stub
@@ -44,9 +44,10 @@ def render_part(notes, tempo, language, seed, backend="stub"):
     buf = np.zeros(total, dtype=np.float32)
     for i, n in enumerate(notes):
         phs = n.get("phonemes") or []
-        dur_s = beats_to_seconds(n["duration"], tempo)
+        start = beats_to_seconds(n["start"], tempo)
+        dur_s = beats_to_seconds(n["start"] + n["duration"], tempo) - start
         sig = stub.render_note(n["pitch"], dur_s, phs, seed=seed * 1000 + i)
-        at = int(beats_to_seconds(n["start"], tempo) * SR)
+        at = int(start * SR)
         buf[at:at + len(sig)] += sig[: max(0, total - at)]
     return buf
 
@@ -105,7 +106,7 @@ def main():
     args = ap.parse_args()
 
     score = load_score(args.score)
-    tempo = score.get("tempo_bpm", 72)
+    tempo = tempo_points(score)
     language = score.get("language", "en")
     parts = score["parts"]
 

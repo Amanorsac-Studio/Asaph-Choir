@@ -21,12 +21,14 @@ private:
     std::uint64_t h_ = 14695981039346656037ULL;
 };
 
-std::uint64_t keyOf(const PhraseJob& j) {
+// With `beats` (start, length per note) the hash ignores the tempo.
+std::uint64_t hashOf(const PhraseJob& j, const std::vector<double>* beats = nullptr) {
     Hash h;
     for (double v : {double(kEngineVersion), double(j.bus), j.sampleRate, double(j.settings.sectionSize),
                      j.settings.breathiness, j.settings.vibrato, j.settings.brightness, j.settings.spread}) h.num(v);
-    for (const auto& n : j.notes) {
-        for (double v : {n.start, n.duration, n.pitch, n.velocity, double(n.melisma)}) h.num(v);
+    for (size_t i = 0; i < j.notes.size(); ++i) {
+        const auto& n = j.notes[i];
+        for (double v : {beats ? (*beats)[2 * i] : n.start, beats ? (*beats)[2 * i + 1] : n.duration, n.pitch, n.velocity, double(n.melisma)}) h.num(v);
         for (const auto& p : n.phonemes) h.text(p);
     }
     if (j.bus == kCongregation)
@@ -36,13 +38,14 @@ std::uint64_t keyOf(const PhraseJob& j) {
 }
 
 constexpr double kTract[kNumBuses] = {1, 1.17, 1.11, 1.0, 0.93, 1.05};
-constexpr double kMaxPhraseSeconds = 16;
+constexpr double kMaxPhraseBeats = 20;                          // in beats, so a new tempo never regroups the notes
 
 } // namespace
 
-Plan planScore(const Score& s, const Lexicon& lex, double sampleRate) {
+Plan planScore(const Score& s, const Lexicon& lex, double sampleRate, const TempoMap* hostTempo) {
     Plan plan;
-    const double beat = 60.0 / s.tempo;
+    plan.sampleRate = sampleRate;
+    plan.tempo = hostTempo ? *hostTempo : tempoMap(s);
     for (int b = 0; b < 4; ++b) {
         const auto it = s.parts.find(kPartNames[b]);
         if (it == s.parts.end() || it->second.notes.empty()) continue;
@@ -56,9 +59,11 @@ Plan planScore(const Score& s, const Lexicon& lex, double sampleRate) {
         settings.notes.clear();
         settings.lyric.clear();
         PhraseJob job;
+        std::vector<double> beats;                              // of the notes in `job`
         const auto flush = [&] {
             if (job.notes.empty()) return;
-            job.key = keyOf(job);
+            job.key = hashOf(job);
+            job.shape = hashOf(job, &beats);
             plan.seconds = std::max(plan.seconds, job.endSeconds);
             plan.phrases.push_back(job);
             if (job.bus == kSoprano && s.crowd.on) {            // the crowd follows the melody
@@ -66,18 +71,20 @@ Plan planScore(const Score& s, const Lexicon& lex, double sampleRate) {
                 c.bus = kCongregation;
                 c.crowd = s.crowd;
                 c.settings = {};
-                c.key = keyOf(c);
+                c.key = hashOf(c);
+                c.shape = hashOf(c, &beats);
                 plan.phrases.push_back(std::move(c));
             }
             job.notes.clear();
+            beats.clear();
         };
         for (size_t i = 0; i < part.notes.size(); ++i) {
             const auto& n = part.notes[i];
-            const double at = n.start * beat, len = n.duration * beat;
+            const double at = plan.tempo.seconds(n.start), len = plan.tempo.seconds(n.start + n.duration) - at;
             if (!job.notes.empty()) {
                 const auto& prev = part.notes[i - 1];
                 const bool rest = n.start > prev.start + prev.duration + 0.01;
-                if (rest || prev.breath || at + len - job.startSeconds > kMaxPhraseSeconds) flush();
+                if (rest || prev.breath || n.start + n.duration - beats[0] > kMaxPhraseBeats) flush();
             }
             if (job.notes.empty()) {
                 job = {};
@@ -90,6 +97,7 @@ Plan planScore(const Score& s, const Lexicon& lex, double sampleRate) {
                           n.phonemes.empty() ? words.notes[i].phonemes : n.phonemes};
             if (n.breath && len > 0.4) sung.duration -= 0.15;   // time to breathe
             job.notes.push_back(std::move(sung));
+            beats.insert(beats.end(), {n.start, n.duration});
             job.endSeconds = at + len;
         }
         flush();

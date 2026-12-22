@@ -3,10 +3,11 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Status, Syllable } from "../engine/types";
 import { inScale, newNoteOk, outOfRange, PART_RANGES, pitchName, settle, snapToScale, type Note, type PartName } from "../model/notes";
+import type { TempoChange } from "../model/tempo";
 import { newId, PARTS, songBeats, type Project } from "../model/project";
 
-const TOP = 84, LOW = 36, ROW = 15, KEYS = 46, RULER = 22, CHORDS = 30;
-const HEAD = RULER + CHORDS;
+const TOP = 84, LOW = 36, ROW = 15, KEYS = 46, RULER = 22, TEMPO = 22, CHORDS = 30;
+const BAR = RULER + TEMPO, HEAD = BAR + CHORDS;
 export type Tool = "select" | "draw";
 
 interface Props {
@@ -24,6 +25,8 @@ interface Props {
   onPart: (p: PartName) => void;
   onNotes: (part: PartName, notes: Note[]) => void;
   onSeek: (beat: number) => void;
+  tempos: readonly TempoChange[];        // starting tempo first
+  onTempo: (beat: number, at: { x: number; y: number }) => void;
   onChord: (beat: number, at: { x: number; y: number }) => void;
 }
 
@@ -66,7 +69,7 @@ export function Roll(props: Props) {
   useEffect(() => {
     let frame = 0;
     const tick = () => {
-      const s = props.status.current, x = s.seconds * (s.hostTempo || project.tempo_bpm) / 60 * zoom;
+      const s = props.status.current, x = s.beat * zoom;
       head.current?.setAttribute("transform", `translate(${x} 0)`);
       const el = scroller.current;
       if (el && s.playing && props.follow) {
@@ -77,7 +80,7 @@ export function Roll(props: Props) {
     };
     tick();
     return () => cancelAnimationFrame(frame);
-  }, [zoom, project.tempo_bpm, props.follow, props.status]);
+  }, [zoom, props.follow, props.status]);
 
   const at = useCallback((e: { clientX: number; clientY: number }) => {
     const r = svg.current!.getBoundingClientRect();
@@ -91,6 +94,7 @@ export function Roll(props: Props) {
     if (e.button !== 0) return;
     const { x, y } = at(e), beat = x / zoom, top = y - scroller.current!.scrollTop;
     if (top < RULER) return props.onSeek(Math.max(0, snap(beat)));
+    if (top < BAR) return props.onTempo(Math.max(0, Math.floor(beat)), { x: e.clientX, y: e.clientY });
     if (top < HEAD) return props.onChord(Math.max(0, Math.floor(beat / 1) * 1), { x: e.clientX, y: e.clientY });
     const target = (e.target as Element).closest<SVGElement>("[data-note]");
     svg.current!.setPointerCapture(e.pointerId);
@@ -162,6 +166,17 @@ export function Roll(props: Props) {
   const barNumbers = useMemo(() => Array.from({ length: Math.round(beats / project.beats_per_bar) }, (_, i) =>
     <text key={i} x={i * project.beats_per_bar * zoom + 4} y={15} className="barno">{i + 1}</text>), [beats, zoom, project.beats_per_bar]);
 
+  // A learned slide can hold hundreds of tiny steps: label only what fits.
+  const tempoMarks = useMemo(() => {
+    let free = -Infinity;
+    return props.tempos.map((t, i) => {
+      const x = t.start * zoom, last = i === props.tempos.length - 1, roomy = x >= free;
+      if (!roomy && !last) return null;
+      if (roomy) free = x + 48;
+      return <g key={t.start} className="tempo"><line x1={x + 0.5} x2={x + 0.5} y1={RULER + 3} y2={BAR - 2} />{roomy && <text x={x + 4} y={RULER + 15}>{t.glide ? "↝ " : ""}{Math.round(t.bpm * 10) / 10}</text>}</g>;
+    });
+  }, [props.tempos, zoom]);
+
   const draw = (n: Note, p: PartName, active: boolean, syl?: Syllable) => {
     const x = n.start * zoom, w = Math.max(3, n.duration * zoom - 1.5), y = HEAD + (TOP - n.pitch) * ROW;
     const label = syl ? (syl.melisma ? "–" : syl.index === 0 && syl.count === 1 ? syl.word : `${syl.index ? "·" : ""}${syl.index === 0 ? syl.word : syl.index + 1}`) : "";
@@ -177,7 +192,7 @@ export function Roll(props: Props) {
   return (
     <div className="roll" ref={scroller} onScroll={(e) => pinned.current?.setAttribute("transform", `translate(0 ${e.currentTarget.scrollTop})`)}>
       <div className="keys" style={{ height }}>
-        <div className="corner"><span>Bar</span><span>Chords</span></div>
+        <div className="corner"><span>Bar</span><span>Tempo</span><span>Chords</span></div>
         {Array.from({ length: TOP - LOW + 1 }, (_, i) => TOP - i).map((p) => (
           <div key={p} className={[1, 3, 6, 8, 10].includes(p % 12) ? "key black" : "key"}>{p % 12 === 0 || p === 69 ? pitchName(p) : ""}</div>
         ))}
@@ -191,11 +206,13 @@ export function Roll(props: Props) {
         {drag?.kind === "box" && <rect className="box" x={Math.min(drag.x, drag.x2)} y={Math.min(drag.y, drag.y2)} width={Math.abs(drag.x2 - drag.x)} height={Math.abs(drag.y2 - drag.y)} />}
         <g ref={pinned}>
         <rect className="ruler" width={width} height={RULER} />
-        <rect className="chordbar" y={RULER} width={width} height={CHORDS} />
+        <rect className="tempobar" y={RULER} width={width} height={TEMPO} />
+        <rect className="chordbar" y={BAR} width={width} height={CHORDS} />
         {barNumbers}
+        {tempoMarks}
         {project.chords.map((c, i) => {
           const next = project.chords[i + 1]?.start ?? beats;
-          return <g key={c.start} className="chord"><rect x={c.start * zoom + 1} y={RULER + 3} width={Math.max(4, (next - c.start) * zoom - 2)} height={CHORDS - 6} rx={3} /><text x={c.start * zoom + 7} y={RULER + 20}>{c.symbol}</text></g>;
+          return <g key={c.start} className="chord"><rect x={c.start * zoom + 1} y={BAR + 3} width={Math.max(4, (next - c.start) * zoom - 2)} height={CHORDS - 6} rx={3} /><text x={c.start * zoom + 7} y={BAR + 20}>{c.symbol}</text></g>;
         })}
         </g>
         <line ref={head} className="playhead" y1={0} y2={height} />
