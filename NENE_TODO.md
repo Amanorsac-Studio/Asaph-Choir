@@ -7,8 +7,8 @@ Open [Billing for Amanorsac-Studio](https://github.com/organizations/Amanorsac-S
 fix the failed payment or raise the Actions spending limit, then tell Claude "billing is fixed".
 That produces the Windows app and plugin.
 
-**B. Harmony style: done.** Gospel approved as the default on 2026-12-22. Smooth stays available as a
-choice. If you later hear a bar that sounds wrong, tell Claude which one.
+**B. Harmony style: done.** Gospel and Smooth both approved on 2026-12-22. Gospel is the default;
+Smooth is one click away. If you later hear a bar that sounds wrong, tell Claude which one.
 
 **C. Test on your Windows PC (20 minutes, after A).** Unzip the Windows build and follow `INSTALL.txt`
 inside it: open the app first, then load the plugin in Studio One. Tell Claude what fails.
@@ -98,7 +98,7 @@ On your Windows machine, install:
 
 ## Step 5 — Listening checkpoints (your standing role)
 You are the QA bar for everything audible:
-- **Done:** Gospel harmony style approved (step B above).
+- **Done:** both harmony styles approved (step B above).
 - **Phase 1:** the same score through a real (test-only) DiffSinger voicebank —
   "would I put this under a rehearsal video?"
 - **Phase 2:** per-voice audition renders at every training checkpoint.
