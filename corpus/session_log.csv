@@ -81,3 +81,5 @@ date,singer,part,session_type,song_or_block,language,takes,raw_minutes,usable_mi
 2026-12-22,M31,,bootstrap,New Wine medley,twi,1,26.2,5.6,words needed
 # Luke medley, confirmed by Nene 2026-12-22: three people, four takes each. S1-S4 one soprano (40.0 min), A1-A4 one alto (39.7), T1-T4 one tenor (39.3).
 # Four takes of one medley: about 10 min of different material per person, Twi only. S1/A1/T1 here are NOT assumed to be the S1/A1/T1 of Deeper 7.
+# 2026-12-22 English tracks cut into 2,246 labelled phrases, 148 min: Deeper S1 11.3, S2 11.4, A1 11.2, A2 11.4, T1 11.9, T2 11.9; JED3 14.4, JED6 16.6, M1 17.2, M2 14.2, M3 16.5.
+# Spot check by speech recognition: 169 of 180 agree. Held back: 152 chant phrases (4.5 min) by JED3 and M2 in More Than What People Say, words to be confirmed.

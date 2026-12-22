@@ -14,3 +14,12 @@ Raw session tape -> DiffSinger dataset:
    usable minutes for `corpus/session_log.csv`.
 5. **Assemble** DiffSinger format via MakeDiffSinger-style scripts (added when
    the fork is pinned in Phase 1).
+
+## Cutting long takes into phrases
+Tracks of one song share a timeline, so the words are labelled once and reused for every singer:
+```
+python voicelab/dataprep/phrases.py labels.tsv out_dir S1=track.wav S2=track2.wav
+```
+`labels.tsv` rows: start, end, `en`/`twi`, words (tab separated). Reads 16/24-bit and 32-bit float WAV.
+Every kept and skipped phrase is listed in `out_dir/manifest.tsv`. Keep recordings, lyrics and labels
+outside this repository: it is public.

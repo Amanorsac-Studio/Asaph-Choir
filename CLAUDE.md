@@ -7,6 +7,7 @@ python -m pytest voicelab/tests -q            # theory / g2p / autovoice tests
 python voicelab/render_cli.py corpus/examples/amazing_grace_sat.json out.wav   # stub-synth SAT render
 python voicelab/autovoice_proto.py corpus/examples/melody_chords.json          # melody+chords -> SAT JSON
 python corpus/coverage_report.py corpus/repertoire.md                          # phoneme coverage
+python voicelab/dataprep/phrases.py labels.tsv out_dir S1=track.wav ...        # cut vocals into labelled phrases (keep outside the repo)
 ```
 
 ## C++ engines (no JUCE needed)
