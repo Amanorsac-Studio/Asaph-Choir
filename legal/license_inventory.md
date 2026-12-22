@@ -9,10 +9,16 @@ each phase gate; Nene signs off before release builds.
 | ONNX Runtime | runtime | MIT | ✅ | yes | vendor-neutral inference |
 | React / Vite / Vitest | UI tooling | MIT | ✅ | build-time only | |
 | numpy / pytest | Python tooling | BSD/MIT | ✅ | no (dev only) | |
-| openvpi DiffSinger | training code | Apache-2.0 (verify at clone time) | pending verification | no (training only) | Phase 1 step 1 |
+| openvpi DiffSinger | training code | Apache-2.0 (LICENSE read 2026-12-22) | ✅ | no (training only; exported models are ours) | README forbids generating anyone's voice without their consent: keep the written permissions on file. Its community pretrained files are separate and NOT cleared |
 | OpenUtau | test harness | MIT (verify) | pending verification | no | smoke-testing voice packs only |
 | Community test voicebank (TBD) | voicebank | **NONCOMMERCIAL-TEST-ONLY** | ❌ | **never** | delete before release builds (§10.4) |
 | NSF-HiFiGAN community checkpoint | vocoder weights | **typically non-commercial** | ❌ | **never** | KNOWN TRAP (§7·2F): train/fine-tune our own (Path A) or verified-permissive alternative (Path B) |
+| NVIDIA BigVGAN v2 code + `bigvgan_v2_44khz_128band_512x` weights | vocoder | MIT for code and weights (LICENSE and Hugging Face model card read 2026-12-22) | ✅ by licence | planned | Path B candidate, replaces the NSF-HiFiGAN trap. NVIDIA lists training data only as "Large-scale Compilation". Large (122M parameters): speed on a normal PC is untested. Notice must ship |
+| openvpi SingingVocoders | vocoder training code | MIT (read 2026-12-22) | ✅ code only | no | its released weights are CC BY-NC-SA: never use |
+| openvpi "vocoders" repo | vocoder weights / code | AGPL-3.0 LICENSE, weights non-commercial | ❌ | **never** | same trap as NSF-HiFiGAN |
+| SOFA | word-to-sound aligner code | MIT (read 2026-12-22) | ✅ code | no (training only) | each pretrained aligner model needs its own check before use |
+| Montreal Forced Aligner | aligner code | MIT-style (read 2026-12-22) | ✅ code | no (training only) | for Twi, trained on our own recordings |
+| MakeDiffSinger / dataset-tools | dataset scripts | BSD-3-Clause / Apache-2.0 (read 2026-12-22) | ✅ | no (training only) | |
 | VCTK / LibriTTS (if used for vocoder) | speech corpus | CC-BY (verify current terms) | pending verification | no (training only) | attribution required |
 | CMUdict | lexicon | BSD-2-Clause style (read 2026-12-22, copy in `data/lexicon/CMUDICT_LICENSE`) | ✅ | yes (data) | the copyright notice must ship in the installer / About screen |
 | nlohmann/json 3.11.3 | C++ library | MIT (copy in `third_party/nlohmann/LICENSE.MIT`) | ✅ | yes (compiled in) | notice must ship |
