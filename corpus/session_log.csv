@@ -16,3 +16,18 @@ date,singer,part,session_type,song_or_block,language,takes,raw_minutes,usable_mi
 2026-12-22,A2,A,bootstrap,Glory be to God,en,1,1.7,1.5,48k/24-bit; no clipping; lyrics match
 2026-12-22,T1,T,bootstrap,Glory be to God,en,1,1.7,1.6,48k/24-bit; no clipping; lyrics match; low rumble
 2026-12-22,T2,T,bootstrap,Glory be to God,en,1,1.7,1.5,48k/24-bit; no clipping; lyrics match; noisiest of the set (floor -56 dB); low rumble
+# received 2026-12-22, second batch. Same performances of 'You are the Lord' and 'Glory be to God' as the first batch (one version slightly time-stretched):
+# count the medley ONLY, do not add the first batch to it. Bleed: neighbours recorded together leak at roughly -13 to -20 dB (S1/T1 and S2/T2 worst).
+# This also applies to 'Glory be to God' in the first batch.
+2026-12-22,S1,S,bootstrap,Deeper 7 medley (8 songs),en,1,21.7,12.4,48k/32-bit float mono; bleed from neighbour
+2026-12-22,S2,S,bootstrap,Deeper 7 medley (8 songs),en,1,21.7,12.5,48k/32-bit float mono; bleed from neighbour
+2026-12-22,A1,A,bootstrap,Deeper 7 medley (8 songs),en,1,21.7,12.4,48k/32-bit float mono; bleed from neighbour; brief overload at 2:43
+2026-12-22,A2,A,bootstrap,Deeper 7 medley (8 songs),en,1,21.7,12.5,48k/32-bit float mono; bleed from neighbour
+2026-12-22,T1,T,bootstrap,Deeper 7 medley (8 songs),en,1,21.7,13.4,48k/32-bit float mono; bleed from neighbour; low rumble
+2026-12-22,T2,T,bootstrap,Deeper 7 medley (8 songs),en,1,21.7,13.2,48k/32-bit float mono; bleed from neighbour; low rumble
+2026-12-22,S3,S,bootstrap,Deeper 7 medley,en,1,21.7,0,mostly a copy of S2 without the first song: do not count
+2026-12-22,S4,S,bootstrap,Deeper 7 medley (endings only),en,1,21.7,0.6,extra harmony layer; singer not confirmed
+2026-12-22,A3,A,bootstrap,Deeper 7 medley (endings only),en,1,21.7,0.6,extra harmony layer; singer not confirmed
+2026-12-22,A4,A,bootstrap,Deeper 7 medley (endings only),en,1,21.7,0.1,extra harmony layer; singer not confirmed
+2026-12-22,T3,T,bootstrap,Deeper 7 medley (endings only),en,1,21.7,0.5,extra harmony layer; singer not confirmed
+2026-12-22,T4,T,bootstrap,Deeper 7 medley (endings only),en,1,21.7,1.1,extra harmony layer; singer not confirmed
