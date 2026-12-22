@@ -9,8 +9,9 @@
 **B. Harmony style: done.** Gospel and Smooth both approved on 2026-12-22. Gospel is the default;
 Smooth is one click away. If you later hear a bar that sounds wrong, tell Claude which one.
 
-**C. Test on your Windows PC (20 minutes).** Unzip the Windows build and follow `INSTALL.txt`
-inside it: open the app first, then load the plugin in Studio One. Tell Claude what fails.
+**C. Windows test: plugin works in the DAW (2026-12-22).** Still worth a quick yes or no on each:
+the choir follows start, stop and jumps; your work is there after saving and reopening the song; the
+separate outputs work.
 
 The steps below are for the real voices.
 

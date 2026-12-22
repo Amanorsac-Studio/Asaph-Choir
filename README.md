@@ -15,7 +15,7 @@ Working prototype. The singers are a **placeholder synthesiser**, not trained vo
 | Choir sections and Congregation Mode | Works. All seven crowd controls change the sound |
 | Phrase rendering, cache, playback, stem export | Works (memory cache only; no disk cache yet) |
 | Editor | Works in the browser, the app and the plugin |
-| VST3 + Standalone | Builds and passes pluginval 10 on Windows and Linux in CI. **Not yet opened in Studio One** |
+| VST3 + Standalone | Builds and passes pluginval 10 on Windows and Linux in CI. One-click installer. **Nene confirmed it works in their DAW on 2026-12-22**; sync, separate outputs and session reload not yet confirmed one by one |
 | Tempo changes inside a song | Not supported: one steady tempo |
 | Trained voices | Waiting on recordings and signed agreements ([NENE_TODO.md](NENE_TODO.md)) |
 
