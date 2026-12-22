@@ -26,5 +26,5 @@ each phase gate; Nene signs off before release builds.
 | Asset | Basis |
 |---|---|
 | Singer recordings (sessions) | §2A Voice Model License & Recording Agreement, countersigned before recording |
-| Bootstrap stems (3 produced songs) | §2B retroactive addendum, countersigned before training |
+| Bootstrap stems (3 produced songs) | Nene stated on 2026-12-22 that they hold full permission. Cleared for preparation and training on that basis. No written permission is on file yet: §2B asks for one naming AI training and commercial synthesis, needed before a voice made from these stems is sold |
 | Trained voice models | derived from the above under explicit training + commercial-synthesis grant |

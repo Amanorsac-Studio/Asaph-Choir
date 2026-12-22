@@ -19,18 +19,16 @@ The steps below are for the real voices.
 
 ---
 
-## Step 1 — Legal foundation (do this first; nothing gets recorded before it)
-**Time: ~1 hour of your effort + attorney turnaround.**
+## Step 1 — Permission (Nene has confirmed full permission, 2026-12-22)
 
-1. Send [`legal/agreement_outline_voice_model.md`](legal/agreement_outline_voice_model.md)
-   to an attorney and ask them to draft:
-   - the **Voice Model License & Recording Agreement**, and
-   - the one-page **retroactive addendum** for the three produced songs.
-2. Budget: $300–800 (brief §11).
-3. When drafts come back, store countersigned PDFs in `legal/agreements/`
-   (that folder is gitignored — they stay private).
+No attorney step is needed to start. Before any voice is **sold**, keep one signed line per singer in
+`legal/agreements/` (private, never uploaded to GitHub), for example:
 
-**Done when:** you hold a signable agreement + addendum.
+> I agree that my recordings may be used to train an AI singing voice, and that the voice may be sold and
+> used commercially in Asaph Choir. Name, date, signature.
+
+For new singers, get it signed before recording. The fuller outline is in
+[`legal/agreement_outline_voice_model.md`](legal/agreement_outline_voice_model.md).
 
 ---
 
@@ -44,8 +42,7 @@ The steps below are for the real voices.
 3. For each file, note: singer, part (S/A/T), song, language (English/Twi),
    rough usable minutes. Log rows in
    [`corpus/session_log.csv`](corpus/session_log.csv) (example rows inside).
-4. Have each featured singer sign the retroactive addendum from Step 1
-   **before** any of this audio is used for training.
+4. Put the files in a private Google Drive folder and tell Claude its name.
 
 **Done when:** raw stems are exported to two backup locations and logged.
 
