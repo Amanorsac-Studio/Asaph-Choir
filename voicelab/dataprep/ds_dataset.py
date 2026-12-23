@@ -56,7 +56,8 @@ def read_phones(path):
     if at < 0:
         raise ValueError(f"{path}: no phones tier")
     rows = re.findall(r'xmin = ([\d.]+)\s+xmax = ([\d.]+)\s+text = "([^"]*)"', text[at:])
-    return [(float(a), float(b), p) for a, b, p in rows]
+    # MFA's English model marks stress on vowels (AH0, AH1); our sound list does not
+    return [(float(a), float(b), re.sub(r"(?<=[A-Z])[012]$", "", p)) for a, b, p in rows]
 
 
 def to_sequence(rows, length, pad=PAD):

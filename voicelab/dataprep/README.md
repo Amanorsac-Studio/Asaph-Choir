@@ -25,9 +25,14 @@ Every kept and skipped phrase is listed in `out_dir/manifest.tsv`. Keep recordin
 outside this repository: it is public.
 
 ## From phrases to a training set
-1. Time every sound with Montreal Forced Aligner (conda-forge), trained on our own phrases only. Put the
-   folders before the options, or it reads `100` in `--beam 100` as a folder:
-   `mfa train corpus dict.txt model.zip --output_directory textgrids --config_path cfg.yaml`
-2. `python voicelab/dataprep/ds_dataset.py phrases textgrids singers.tsv out_dir --skip bad.txt`
+1. Time every sound with Montreal Forced Aligner (conda-forge) and its `english_us_arpa` model (CC BY 4.0). Its
+   vowels need stress marks, so the dictionary lists `AH1` and so on. Put the folders before the options, or it
+   reads `100` in `--beam 100` as a folder:
+   `mfa align corpus dict.txt english_us_arpa.zip textgrids --config_path cfg.yaml --clean`
+   Do not train an aligner from nothing on our songs: with this little material it learned to count held notes
+   as silence (36% of all singing).
+2. `python voicelab/dataprep/check_timing.py phrases textgrids bad.txt` lists the phrases with impossible timing
+   and stops when the aligner itself is wrong.
+3. `python voicelab/dataprep/ds_dataset.py phrases textgrids singers.tsv out_dir --skip bad.txt`
 
 `singers.tsv` says which person sings each track. Unlisted tracks are left out on purpose.
