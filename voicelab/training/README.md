@@ -21,5 +21,5 @@ speech corpora (verify current VCTK / LibriTTS terms) + our singing data.
 Path B: adopt a verified permissive vocoder if one exists at build time.
 Record the decision in `legal/license_inventory.md` before export.
 
-`base.yaml` is committed once the DiffSinger fork is pinned (Phase 1 step 1
-picks the exact commit and records its license in the inventory).
+`base.yaml` holds the shared settings. It has not been run yet: pin the DiffSinger commit (and record it in
+the licence inventory) on the first training run.

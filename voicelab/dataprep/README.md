@@ -23,3 +23,11 @@ python voicelab/dataprep/phrases.py labels.tsv out_dir S1=track.wav S2=track2.wa
 `labels.tsv` rows: start, end, `en`/`twi`, words (tab separated). Reads 16/24-bit and 32-bit float WAV.
 Every kept and skipped phrase is listed in `out_dir/manifest.tsv`. Keep recordings, lyrics and labels
 outside this repository: it is public.
+
+## From phrases to a training set
+1. Time every sound with Montreal Forced Aligner (conda-forge), trained on our own phrases only. Put the
+   folders before the options, or it reads `100` in `--beam 100` as a folder:
+   `mfa train corpus dict.txt model.zip --output_directory textgrids --config_path cfg.yaml`
+2. `python voicelab/dataprep/ds_dataset.py phrases textgrids singers.tsv out_dir --skip bad.txt`
+
+`singers.tsv` says which person sings each track. Unlisted tracks are left out on purpose.
