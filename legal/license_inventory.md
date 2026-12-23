@@ -17,7 +17,7 @@ each phase gate; Nene signs off before release builds.
 | openvpi SingingVocoders | vocoder training code | MIT (read 2026-12-22) | ✅ code only | no | its released weights are CC BY-NC-SA: never use |
 | openvpi "vocoders" repo | vocoder weights / code | AGPL-3.0 LICENSE, weights non-commercial | ❌ | **never** | same trap as NSF-HiFiGAN |
 | SOFA | word-to-sound aligner code | MIT (read 2026-12-22) | ✅ code | no (training only) | each pretrained aligner model needs its own check before use |
-| Montreal Forced Aligner | aligner code | MIT-style (read 2026-12-22) | ✅ code | no (training only) | for Twi, trained on our own recordings |
+| Montreal Forced Aligner | aligner code | MIT-style (read 2026-12-22) | ✅ code | no (training only) | for English and Twi, trained on our own recordings only (no downloaded models); installed from conda-forge for training work, never shipped |
 | MakeDiffSinger / dataset-tools | dataset scripts | BSD-3-Clause / Apache-2.0 (read 2026-12-22) | ✅ | no (training only) | |
 | VCTK / LibriTTS (if used for vocoder) | speech corpus | CC-BY (verify current terms) | pending verification | no (training only) | attribution required |
 | CMUdict | lexicon | BSD-2-Clause style (read 2026-12-22, copy in `data/lexicon/CMUDICT_LICENSE`) | ✅ | yes (data) | the copyright notice must ship in the installer / About screen |

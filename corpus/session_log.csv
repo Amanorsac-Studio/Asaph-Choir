@@ -83,3 +83,7 @@ date,singer,part,session_type,song_or_block,language,takes,raw_minutes,usable_mi
 # Four takes of one medley: about 10 min of different material per person, Twi only. S1/A1/T1 here are NOT assumed to be the S1/A1/T1 of Deeper 7.
 # 2026-12-22 English tracks cut into 2,246 labelled phrases, 148 min: Deeper S1 11.3, S2 11.4, A1 11.2, A2 11.4, T1 11.9, T2 11.9; JED3 14.4, JED6 16.6, M1 17.2, M2 14.2, M3 16.5.
 # Spot check by speech recognition: 169 of 180 agree. Held back: 152 chant phrases (4.5 min) by JED3 and M2 in More Than What People Say, words to be confirmed.
+# 2026-12-23 batch 4, three more English songs from Nene, each track dry with very little bleed (worst -18 dB, Maranatha none measurable):
+# God Of Israel, 18 tracks (S/A/T 1-4 plus two adds each): 900 phrases, 73 min. The Unveiled, 18 tracks (S/A/T 1-6): 1,044 phrases, 76 min. Maranatha, 12 tracks (bvs 1-12): 792 phrases, 51 min.
+# Spot check by speech recognition: 160 of 166 agree. English total now 4,982 phrases, 348 min including repeat takes of the same lines (about 30 min of different material).
+# By ear of the software only, NOT confirmed by Nene: God Of Israel and The Unveiled have two people per part (odd and even track numbers; altos less clear); Maranatha has three people (1,4,7,10 / 2,5,8,11 / 3,6,9,12), each singing two parts.

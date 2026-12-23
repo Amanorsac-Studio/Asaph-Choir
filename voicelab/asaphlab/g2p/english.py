@@ -64,6 +64,8 @@ LEXICON = {
     "adonai": [['AE'], ['D', 'OW'], ['N', 'AY']],
     "jireh": [['JH', 'AY'], ['R', 'AH']],
     "nissi": [['N', 'IY'], ['S', 'IY']],
+    "wineskin":   [['W', 'AY', 'N'], ['S', 'K', 'IH', 'N']],
+    "wineskins":  [['W', 'AY', 'N'], ['S', 'K', 'IH', 'N', 'Z']],
     "maranatha": [['M', 'AE'], ['R', 'AH'], ['N', 'AA'], ['TH', 'AH']],
     "halleluia": [['HH', 'AE'], ['L', 'EY'], ['L', 'UW'], ['Y', 'AH']],
     "anointing": [['AH'], ['N', 'OY', 'N'], ['T', 'IH', 'NG']],

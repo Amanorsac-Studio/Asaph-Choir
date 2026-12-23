@@ -11,7 +11,7 @@
 
 namespace asaph {
 
-inline constexpr int kEngineVersion = 3;                        // bump to invalidate caches
+inline constexpr int kEngineVersion = 4;                        // bump to invalidate caches
 enum Bus { kMix = 0, kSoprano, kAlto, kTenor, kBass, kCongregation, kNumBuses };
 inline const char* const kBusNames[kNumBuses] = {"Mix", "Soprano", "Alto", "Tenor", "Bass", "Congregation"};
 

@@ -122179,6 +122179,8 @@ wineries	W AY|N ER|IY Z
 winery	W AY|N ER|IY
 winery's	W AY|N ER|IY Z
 wines	W AY N Z
+wineskin	W AY N|S K IH N
+wineskins	W AY N|S K IH N Z
 winey	W AY|N IY
 winfield	W IH N|F IY L D
 winford	W IH N|F ER D
