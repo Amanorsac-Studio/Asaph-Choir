@@ -10,6 +10,8 @@ python corpus/coverage_report.py corpus/repertoire.md                          #
 python voicelab/dataprep/phrases.py labels.tsv out_dir S1=track.wav ...        # cut vocals into labelled phrases (keep outside the repo)
 python voicelab/dataprep/check_timing.py phrases_dir textgrid_dir skip.txt        # find phrases with impossible timing
 python voicelab/dataprep/ds_dataset.py phrases_dir textgrid_dir singers.tsv out_dir # timed phrases -> DiffSinger data set (keep outside the repo)
+python voicelab/dataprep/notes.py dataset_dir                                  # add sung notes, drop phrases with two voices
+voicelab/training/train.sh WORK_DIR DATASET_DIR RUN_NAME                       # whole training run (graphics card needed)
 ```
 
 ## C++ engines (no JUCE needed)

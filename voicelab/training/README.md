@@ -21,5 +21,20 @@ speech corpora (verify current VCTK / LibriTTS terms) + our singing data.
 Path B: adopt a verified permissive vocoder if one exists at build time.
 Record the decision in `legal/license_inventory.md` before export.
 
-`base.yaml` holds the shared settings. It has not been run yet: pin the DiffSinger commit (and record it in
-the licence inventory) on the first training run.
+## Running it
+```
+voicelab/training/train.sh WORK_DIR DATASET_DIR RUN_NAME
+```
+Does everything: installs DiffSinger at a pinned commit and the BigVGAN voice engine, builds the settings
+(`make_run.py`), trains the timing-and-pitch model and then the sound model, and sings Amazing Grace with every
+voice (`score_to_ds.py`). Run it again after an interruption and it carries on from the last checkpoint. `STEP`
+runs one part; the other settings are listed at the top of the script.
+
+All voices share one model (`base.yaml`, `variance_base.yaml`), each singer labelled, so small voices borrow from
+the others. Singers with under 3 minutes sit out. Judge by ear at 40,000 steps before paying for 100,000.
+
+**Size of the job** (24 singers, 230 min, 7,879 phrases with augmentation): about 17 TFLOP per step for the sound
+model and 3 for timing and pitch. On a 24 GB-class card that suggests 7-13 hours to the first listen and 17-33 for
+the full run. This is an estimate: time the first 500 steps on the rented machine and work out the real figure.
+
+Rehearsed on a processor only (2026-12-23): all steps, resume and playback work. Not yet run on a graphics card.

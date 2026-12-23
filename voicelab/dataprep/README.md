@@ -35,4 +35,7 @@ outside this repository: it is public.
    and stops when the aligner itself is wrong.
 3. `python voicelab/dataprep/ds_dataset.py phrases textgrids singers.tsv out_dir --skip bad.txt`
 
+4. `python voicelab/dataprep/notes.py out_dir` adds the sung notes and removes phrases where a second singer
+   leaks into the microphone. Needs praat-parselmouth. Then see `voicelab/training/README.md`.
+
 `singers.tsv` says which person sings each track. Unlisted tracks are left out on purpose.

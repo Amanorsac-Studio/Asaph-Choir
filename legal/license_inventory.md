@@ -9,7 +9,9 @@ each phase gate; Nene signs off before release builds.
 | ONNX Runtime | runtime | MIT | ✅ | yes | vendor-neutral inference |
 | React / Vite / Vitest | UI tooling | MIT | ✅ | build-time only | |
 | numpy / pytest | Python tooling | BSD/MIT | ✅ | no (dev only) | |
-| openvpi DiffSinger | training code | Apache-2.0 (LICENSE read 2026-12-22) | ✅ | no (training only; exported models are ours) | README forbids generating anyone's voice without their consent: keep the written permissions on file. Its community pretrained files are separate and NOT cleared |
+| openvpi DiffSinger | training code | Apache-2.0 (LICENSE read 2026-12-22) | ✅ | no (training only; exported models are ours) | README forbids generating anyone's voice without their consent: keep the written permissions on file. Pinned commit `17d8140` (2026-11-19), checked end to end 2026-12-23. Its community pretrained files are separate and NOT cleared |
+| praat-parselmouth 0.4.3 | pitch measuring tool | GPL-3.0-or-later (package metadata read 2026-12-23) | ✅ as a tool | **never** | used only while preparing and training; must not be bundled or linked into the app |
+| PyTorch, torchaudio, lightning, librosa, pyworld, huggingface_hub | training tools | BSD / Apache-2.0 / ISC / MIT (package metadata read 2026-12-23; pyworld's own licence file to be read before release) | ✅ | no (training only) | installed on the training machine by `voicelab/training/train.sh` |
 | OpenUtau | test harness | MIT (verify) | pending verification | no | smoke-testing voice packs only |
 | Community test voicebank (TBD) | voicebank | **NONCOMMERCIAL-TEST-ONLY** | ❌ | **never** | delete before release builds (§10.4) |
 | NSF-HiFiGAN community checkpoint | vocoder weights | **typically non-commercial** | ❌ | **never** | KNOWN TRAP (§7·2F): train/fine-tune our own (Path A) or verified-permissive alternative (Path B) |

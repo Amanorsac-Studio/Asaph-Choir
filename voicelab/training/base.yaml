@@ -1,7 +1,6 @@
 # Shared acoustic settings for every Asaph voice (openvpi DiffSinger, Apache-2.0).
-# Copied next to DiffSinger's own configs/ on the training machine. The data sets,
-# speaker list and num_spk are added per run, from the output of
-# voicelab/dataprep/ds_dataset.py. Not yet run: pin the DiffSinger commit first.
+# make_run.py adds the data sets, singers and num_spk for each run; train.sh pins the
+# DiffSinger commit.
 base_config:
   - configs/acoustic.yaml
 
@@ -21,8 +20,10 @@ fmin: 0
 fmax: 22050
 
 # Licence rules: no downloaded helper models. parselmouth and world need none.
-# The default NSF-HiFiGAN weights are non-commercial, so validation stays silent
-# and checkpoints are listened to through BigVGAN instead.
+# The default NSF-HiFiGAN weights are non-commercial: bigvgan_vocoder.py plays the
+# results through BigVGAN instead. Silent during training, to save paid time.
+vocoder: BigVGANVocoder
+vocoder_ckpt: checkpoints/bigvgan/bigvgan_generator.pt
 pe: parselmouth
 hnsep: world
 val_with_vocoder: false
