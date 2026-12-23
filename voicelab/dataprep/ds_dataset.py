@@ -40,13 +40,14 @@ def resample(x, sr, rate):
     if sr == rate:
         return x
     g = gcd(rate, sr)
+    want = round(len(x) * rate / sr)
     x = np.concatenate([x, np.zeros(-len(x) % (sr // g))])
     n = len(x) // (sr // g) * (rate // g)
     spec = np.fft.rfft(x)
     out = np.zeros(n // 2 + 1, dtype=complex)
     k = min(len(spec), len(out)) - 1            # drop the Nyquist bin
     out[:k] = spec[:k]
-    return np.fft.irfft(out, n) * (n / len(x))
+    return (np.fft.irfft(out, n) * (n / len(x)))[:want]
 
 
 def read_phones(path):

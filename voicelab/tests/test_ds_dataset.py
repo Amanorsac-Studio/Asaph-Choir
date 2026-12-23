@@ -39,6 +39,11 @@ def test_resampling_keeps_pitch_and_level():
     assert np.abs(d.resample(x, sr, 44100) - want).max() < 1e-3
 
 
+def test_resampling_keeps_the_exact_length():
+    for n in (48000, 48001, 48159):
+        assert len(d.resample(np.zeros(n), 48000, 44100)) == round(n * 44100 / 48000)
+
+
 def test_unknown_sound_is_refused():
     assert d.to_sequence([(0, 1, "spn")], 1) is None
 
