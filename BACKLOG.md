@@ -11,3 +11,4 @@
 - On-disk render cache
 - Per-region language tags and velocity editing in the piano roll
 - "Follow harmony" percentage for the congregation
+- "Studio Bleed" amount: mix each voice quietly, slightly late and duller, into the other singers' microphones, plus a shared room. Made from clean voices, never by training on leaky ones. The leaky Deeper / New Wine takes are the reference: measure their bleed level, delay and tone
