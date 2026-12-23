@@ -87,3 +87,4 @@ date,singer,part,session_type,song_or_block,language,takes,raw_minutes,usable_mi
 # God Of Israel, 18 tracks (S/A/T 1-4 plus two adds each): 900 phrases, 73 min. The Unveiled, 18 tracks (S/A/T 1-6): 1,044 phrases, 76 min. Maranatha, 12 tracks (bvs 1-12): 792 phrases, 51 min.
 # Spot check by speech recognition: 160 of 166 agree. English total now 4,982 phrases, 348 min including repeat takes of the same lines (about 30 min of different material).
 # By ear of the software only, NOT confirmed by Nene: God Of Israel and The Unveiled have two people per part (odd and even track numbers; altos less clear); Maranatha has three people (1,4,7,10 / 2,5,8,11 / 3,6,9,12), each singing two parts.
+# 2026-12-23 Maranatha bvs 13-18 added (tenor part): 396 phrases, 26 min, dry, no clipping, spot check 48 of 48 agree. By ear of the software, NOT confirmed: two tenors, 13/15/17 and 14/16/18. Maranatha is therefore likely five people. English total now 5,378 phrases, 374 min.
