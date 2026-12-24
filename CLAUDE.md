@@ -12,6 +12,7 @@ python voicelab/dataprep/check_timing.py phrases_dir textgrid_dir skip.txt      
 python voicelab/dataprep/ds_dataset.py phrases_dir textgrid_dir singers.tsv out_dir # timed phrases -> DiffSinger data set (keep outside the repo)
 python voicelab/dataprep/notes.py dataset_dir                                  # add sung notes, drop phrases with two voices
 voicelab/training/train.sh WORK_DIR DATASET_DIR RUN_NAME                       # whole training run (graphics card needed)
+python voicelab/training/small_vocoder.py                                     # our own light vocoder: pack, teach, train, export
 ```
 
 ## C++ engines (no JUCE needed)
