@@ -474,12 +474,12 @@ SingingLine Pack::line(const std::vector<SungNote>& notes, int octave) const {
     }
     for (size_t i = 0; i < o.noteMidi.size(); ++i)              // a rest takes its nearest neighbour's pitch
         if (o.noteRest[i]) {
-            float near = 60;
+            float beside = 60;
             for (size_t d = 1; d < o.noteMidi.size(); ++d) {
-                if (i >= d && !o.noteRest[i - d]) { near = o.noteMidi[i - d]; break; }
-                if (i + d < o.noteMidi.size() && !o.noteRest[i + d]) { near = o.noteMidi[i + d]; break; }
+                if (i >= d && !o.noteRest[i - d]) { beside = o.noteMidi[i - d]; break; }
+                if (i + d < o.noteMidi.size() && !o.noteRest[i + d]) { beside = o.noteMidi[i + d]; break; }
             }
-            o.noteMidi[i] = near;
+            o.noteMidi[i] = beside;
         }
     std::vector<double> mean(o.wordFrames.size(), 0);           // average pitch of each word
     std::vector<double> first(o.wordFrames.size(), 60);
