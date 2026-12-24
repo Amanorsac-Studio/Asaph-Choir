@@ -5,6 +5,10 @@
 #include <cmath>
 
 namespace asaph {
+namespace {
+std::uint64_t taskKey(const PhraseJob& p, bool rehearsal) { return rehearsal ? p.key ^ 0x9e3779b97f4a7c15ULL : p.key; }
+bool rehearses(const PhraseJob& p) { return p.singers && p.bus != kCongregation && p.settings.sectionSize > 1; }
+}
 
 RenderService::RenderService(Player& p, int threads, size_t cacheBytes) : player_(p), maxBytes_(cacheBytes) {
     if (threads <= 0) threads = std::clamp(static_cast<int>(std::thread::hardware_concurrency()) - 1, 1, 6);
@@ -35,20 +39,23 @@ void RenderService::setPlan(Plan plan, double playhead) {
     plan_ = std::move(plan);
     queue_.clear();
     for (size_t i = 0; i < plan_.phrases.size(); ++i)
-        if (!findLocked(plan_.phrases[i].key)) queue_.push_back(i);
+        if (!findLocked(plan_.phrases[i].key)) {
+            queue_.push_back({i, false});
+            if (rehearses(plan_.phrases[i]) && !takes_.contains(plan_.phrases[i].shape)) queue_.push_back({i, true});
+        }
     // Back of the queue renders first: fresh edits, then what plays next, crowd last.
-    const auto rank = [&](size_t i) {
-        const auto& p = plan_.phrases[i];
+    const auto rank = [&](const Task& t) {
+        const auto& p = plan_.phrases[t.phrase];
         const double ahead = p.endSeconds >= playhead ? p.startSeconds - playhead : 1e5 + p.startSeconds;
-        return ahead + (old.contains(p.key) ? 1e6 : 0) + (p.bus == kCongregation ? 1e7 : 0);
+        return ahead + (old.contains(p.key) ? 1e6 : 0) + (p.bus == kCongregation ? 1e7 : 0) + (p.singers && !t.rehearsal ? 1e8 : 0);
     };
-    std::stable_sort(queue_.begin(), queue_.end(), [&](size_t a, size_t b) { return rank(a) > rank(b); });
+    std::stable_sort(queue_.begin(), queue_.end(), [&](const Task& a, const Task& b) { return rank(a) > rank(b); });
     std::unordered_set<std::uint64_t> shapes;
     for (const auto& p : plan_.phrases) shapes.insert(p.shape);
     std::erase_if(takes_, [&](const auto& t) { return !shapes.contains(t.first); });
     // A take nobody will hear is abandoned, so the new one starts at once.
     std::unordered_set<std::uint64_t> wanted;
-    for (const auto& p : plan_.phrases) wanted.insert(p.key);
+    for (const auto& p : plan_.phrases) { wanted.insert(p.key); wanted.insert(taskKey(p, true)); }
     for (auto& [key, abandon] : running_) if (!wanted.contains(key)) *abandon = true;
     publishLocked();
     wake_.notify_all();
@@ -58,7 +65,7 @@ void RenderService::setPlan(Plan plan, double playhead) {
 // The singers take one phrase at a time. A second worker keeps them fed while the first one mixes;
 // more would only claim phrases early and hold them against a change of plan.
 bool RenderService::readyToWorkLocked() const {
-    return !queue_.empty() && (running_.size() < 2 || !plan_.phrases[queue_.back()].singers);
+    return !queue_.empty() && (running_.size() < 2 || !plan_.phrases[queue_.back().phrase].singers);
 }
 
 void RenderService::work() {
@@ -66,11 +73,14 @@ void RenderService::work() {
     while (true) {
         wake_.wait(l, [&] { return stop_ || readyToWorkLocked(); });
         if (stop_) return;
-        PhraseJob job = plan_.phrases[queue_.back()];
+        const bool rehearsal = queue_.back().rehearsal;
+        PhraseJob job = plan_.phrases[queue_.back().phrase];
         queue_.pop_back();
-        if (running_.contains(job.key) || cache_.contains(job.key)) continue;
+        const auto task = taskKey(job, rehearsal);
+        if (rehearsal) job.settings.sectionSize = 1;
+        if (running_.contains(task) || cache_.contains(job.key)) continue;
         const auto abandon = std::make_shared<std::atomic<bool>>(false);
-        running_[job.key] = abandon;
+        running_[task] = abandon;
         l.unlock();
         dsp::StereoBuffer take;
         std::string trouble;
@@ -82,21 +92,28 @@ void RenderService::work() {
             take = renderPhrase(job, *abandon);
         }
         l.lock();
-        running_.erase(job.key);
+        running_.erase(task);
         if (!trouble.empty()) trouble_ = trouble;
         wake_.notify_all();
         if (*abandon) {                                         // undone again meanwhile: it is wanted after all
             for (size_t i = 0; i < plan_.phrases.size(); ++i)
-                if (plan_.phrases[i].key == job.key && !cache_.contains(job.key)) { queue_.push_back(i); break; }
+                if (plan_.phrases[i].key == job.key && !cache_.contains(job.key)) { queue_.push_back({i, rehearsal}); break; }
             continue;
         }
         auto audio = std::make_shared<const dsp::StereoBuffer>(std::move(take));
         ++finished_;
+        const bool inPlan = std::any_of(plan_.phrases.begin(), plan_.phrases.end(), [&](const auto& p) { return p.shape == job.shape; });
+        if (rehearsal) {                                        // heard until the full section replaces it
+            if (inPlan && !takes_.contains(job.shape)) takes_[job.shape] = std::move(audio);
+            publishLocked();
+            idle_.notify_all();
+            continue;
+        }
         const size_t bytes = audio->left.size() * 2 * sizeof(float);
         lru_.push_front({job.key, std::move(audio), bytes});
         cache_[job.key] = lru_.begin();
         bytes_ += bytes;
-        if (std::any_of(plan_.phrases.begin(), plan_.phrases.end(), [&](const auto& p) { return p.shape == job.shape; }))
+        if (inPlan)
             takes_[job.shape] = lru_.front().audio;
         trimLocked();
         publishLocked();
@@ -164,7 +181,7 @@ bool RenderService::waitReady(double from, double to, int ms) {
 std::vector<RenderService::PhraseState> RenderService::phrases() {
     std::lock_guard l(m_);
     std::vector<PhraseState> out;
-    for (const auto& p : plan_.phrases) out.push_back({p.bus, p.startSeconds, p.endSeconds, cache_.contains(p.key)});
+    for (const auto& p : plan_.phrases) out.push_back({p.bus, p.startSeconds, p.endSeconds, cache_.contains(p.key), takes_.contains(p.shape)});
     return out;
 }
 

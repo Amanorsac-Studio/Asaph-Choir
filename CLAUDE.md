@@ -66,6 +66,7 @@ Python is the source of truth for Auto-Voice and word handling. Change a render'
   `ui/src/model/tempo.ts` and `voicelab/asaphlab/score.py`; tests in all three share one table of numbers.
 - Singers: `engine-core/src/singers.cpp` loads ONNX Runtime at run time, so every build works without it and falls back to
   `voice.cpp`. One phrase at a time; edits raise a stop flag. Only the vocoder runs on the graphics card.
+  `RenderService` has one lead per part sing the whole song first (`heard`), then the full sections (`ready`).
 - Messages: `ui/src/engine/juce.ts` <-> `plugin/src/PluginEditor.cpp`, event name `asaph`.
 - The browser preview uses the same C++ through WebAssembly (`ui/src/engine/browser.ts`).
 

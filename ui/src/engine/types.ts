@@ -1,7 +1,7 @@
 import type { Project } from "../model/project";
 import type { TempoChange } from "../model/tempo";
 
-export interface PhraseStatus { bus: number; start: number; end: number; ready: boolean }
+export interface PhraseStatus { bus: number; start: number; end: number; ready: boolean; heard?: boolean } // heard: a first take can play already
 export interface Status {
   playing: boolean;
   host: boolean;        // the DAW is in control of playback

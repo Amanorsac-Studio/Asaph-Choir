@@ -305,6 +305,56 @@ static void service(const Lexicon& lex) {
     CHECK(s.waitIdle(1000) && s.remaining() == 0, "an empty song is fine");
 }
 
+// Stands in for the real voices: slow, counted, and one at a time.
+struct FakeSingers final : Singers {
+    std::atomic<int> sung{0}, abandoned{0};
+    std::string name_ = "Fake";
+    int ms;
+    explicit FakeSingers(int m) : ms(m) {}
+    void keepTakesIn(const std::filesystem::path&) override {}
+    std::uint64_t id() const override { return 42; }
+    const std::string& name() const override { return name_; }
+    int count(int) const override { return 3; }
+    std::string runsOn() const override { return "test"; }
+    std::vector<float> sing(const std::vector<SungNote>& n, int, int, const Performance&, double sr, const std::atomic<bool>& stop) override {
+        for (int i = 0; i < ms; ++i) {
+            if (stop) { ++abandoned; return {}; }
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+        ++sung;
+        return std::vector<float>(static_cast<size_t>((kPreroll + n.back().start + n.back().duration + kRelease) * sr), 0.1f);
+    }
+};
+
+static void rehearsal(const Lexicon& lex) {
+    const auto fake = std::make_shared<FakeSingers>(60);
+    auto j = song(json::array({note(0, 1, 67), note(3, 1, 69)}));
+    j["parts"]["S"]["section_size"] = 3;
+    const auto planOf = [&](const json& x) { return planScore(scoreFromJson(x), lex, 48000, nullptr, fake); };
+    Player p;
+    {
+        RenderService s(p, 4);
+        s.setPlan(planOf(j));
+        bool early = false;
+        for (int i = 0; i < 5000 && !early; ++i) {
+            const auto ph = s.phrases();
+            early = ph[0].heard && ph[1].heard && !ph[0].ready && !ph[1].ready;
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+        CHECK(early, "the whole song can be heard before any phrase is finished");
+        CHECK(s.waitIdle(30000) && s.phrases()[1].ready, "then the section joins in");
+        CHECK(fake->sung == 8, "one lead each, then three singers each");
+    }
+    fake->ms = 100000;                                          // a take that would never end
+    RenderService s(p, 2);
+    s.setPlan(planOf(j));
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    s.setPlan({});
+    for (int i = 0; i < 5000 && fake->abandoned < 2; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    CHECK(fake->abandoned == 2, "an edit abandons the takes it replaces");
+    s.setPlan(planOf(j));                                       // and closing does not wait for one either
+}
+
 // A voice file comes from outside, so a wrong one must be refused politely.
 static void voiceFiles() {
     namespace fs = std::filesystem;
@@ -404,6 +454,7 @@ int main() {
     audioThread();
     service(lex);
     requests(lex);
+    rehearsal(lex);
     voiceFiles();
     mixer();
     std::printf(failures ? "engine-core: %d failure(s)\n" : "engine-core: all tests passed\n", failures);

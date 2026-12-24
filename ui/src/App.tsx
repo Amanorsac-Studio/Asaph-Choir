@@ -16,6 +16,14 @@ const PHONES = "AA AE AH AO AW AY B CH D DH EH ER EY F G HH IH IY JH K L M N NG 
 const clock = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
 type Voicing = "gospel" | "smooth";
 
+// Real singers take a while: always say whether pressing Play will make a sound yet.
+export function singing({ phrases, remaining }: Pick<Status, "phrases" | "remaining">): string {
+  const parts = phrases.filter((p) => p.bus !== 5), heard = parts.filter((p) => p.ready || p.heard).length;
+  if (!heard) return "Learning the first line… no sound yet";
+  if (heard < parts.length) return `Learning line ${heard + 1} of ${parts.length}… you can play what is ready`;
+  return `Ready to play. Adding more singers: ${phrases.length - remaining} of ${phrases.length}`;
+}
+
 export default function App() {
   const engine = useMemo(() => (inPlugin() ? new JuceEngine() : new BrowserEngine()), []);
   const [h, dispatch] = useReducer(historyReducer, null, () => startHistory(demoProject()));
@@ -224,7 +232,7 @@ export default function App() {
           <Btn onClick={() => seek(0)} disabled={status.host}>To start</Btn>
           <output className="time" aria-label="Position">{clock(status.seconds)}</output>
           <span className="state" role="status">
-            {ready === "loading" ? "Waking the choir…" : ready === "failed" ? "Engine unavailable" : status.remaining ? `Singing ${status.phrases.length - status.remaining} of ${status.phrases.length} phrases…` : status.host ? "Following your DAW" : "Ready"}
+            {ready === "loading" ? "Waking the choir…" : ready === "failed" ? "Engine unavailable" : status.remaining ? singing(status) : status.host ? "Following your DAW" : "Ready"}
           </span>
           {status.voices && <span className={status.voices.name ? "voices" : "voices missing"}
             title={status.voices.problem || (status.voices.device ? `Singing on your ${status.voices.device}.` : "The singers warm up on the first phrase.")}>

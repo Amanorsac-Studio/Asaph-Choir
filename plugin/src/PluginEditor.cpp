@@ -87,7 +87,7 @@ void AsaphEditor::timerCallback() {
     json phrases = json::array(), peaks = json::array();
     int left = 0;
     for (const auto& p : processor_.service().phrases()) {
-        phrases.push_back({{"bus", p.bus}, {"start", p.start}, {"end", p.end}, {"ready", p.ready}});
+        phrases.push_back({{"bus", p.bus}, {"start", p.start}, {"end", p.end}, {"ready", p.ready}, {"heard", p.heard}});
         left += !p.ready;
     }
     const auto& s = processor_.singers();

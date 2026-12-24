@@ -18,10 +18,16 @@ SONGS THAT CHANGE TEMPO
   If you edit the tempo track later, play that part through again.
 
 THE SINGERS
-  Each phrase is sung once and kept, so a new song takes a while and after that
+  One singer per part learns the song first, so you can play early; the rest of
+  the choir joins after. The words beside the clock say when there is something
+  to hear. Each phrase is sung once and kept, so a new song takes a while and after that
   opens at once. A graphics card makes the first time much faster. The top of the
   window says which voices are singing and what they are running on. "Practice
   voice" means the singers are not installed.
+
+  If something goes wrong, send the file "voices log.txt". To find it, press
+  Windows+R and paste: %LOCALAPPDATA%\Aquarii Audio\Asaph Choir\Takes
+  It holds times and errors only, never your words or music.
 
 KNOWN LIMITS
   - The singers sing in English only for now.

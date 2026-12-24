@@ -36,6 +36,11 @@ Source: "{#Stage}\Voices\*"; DestDir: "{app}\Voices"; Flags: ignoreversion
 ; The singers come separately (they are real people, and this build is public): a voice file lying
 ; next to the installer is picked up, and one installed earlier stays.
 Source: "{src}\*.asaphvoices"; DestDir: "{app}\Voices"; Flags: external skipifsourcedoesntexist ignoreversion
+; ... or beside the folder the installer itself was unzipped to, or in Downloads.
+Source: "{src}\..\*.asaphvoices"; DestDir: "{app}\Voices"; Flags: external skipifsourcedoesntexist ignoreversion
+Source: "{src}\..\Asaph Voices\*.asaphvoices"; DestDir: "{app}\Voices"; Flags: external skipifsourcedoesntexist ignoreversion
+Source: "{%USERPROFILE}\Downloads\*.asaphvoices"; DestDir: "{app}\Voices"; Flags: external skipifsourcedoesntexist ignoreversion
+Source: "{%USERPROFILE}\Downloads\Asaph Voices\*.asaphvoices"; DestDir: "{app}\Voices"; Flags: external skipifsourcedoesntexist ignoreversion
 ; ... or still in the folder that "Extract All" makes from "Asaph Voices.zip".
 Source: "{src}\Asaph Voices\*.asaphvoices"; DestDir: "{app}\Voices"; Flags: external skipifsourcedoesntexist ignoreversion
 Source: "{#Stage}\THIRD_PARTY_NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion

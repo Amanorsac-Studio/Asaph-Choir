@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -225,7 +226,13 @@ public:
     std::array<std::vector<int>, kNumBuses> cast;
     std::map<std::string, Blob> blobs;
 
-    void keepTakesIn(const std::filesystem::path& folder) override { takes_.open(folder); }
+    void keepTakesIn(const std::filesystem::path& folder) override {
+        takes_.open(folder);
+        log_ = folder / "voices log.txt";
+        std::error_code ec;
+        if (std::filesystem::file_size(log_, ec) > (256u << 10) && !ec) std::filesystem::remove(log_, ec);
+        note("--- opened " + name_);
+    }
     std::uint64_t id() const override { return id_; }
     const std::string& name() const override { return name_; }
     int count(int bus) const override { return static_cast<int>(cast.at(static_cast<size_t>(bus)).size()); }
@@ -242,6 +249,7 @@ public:
         std::lock_guard l(m_);
         if (stop) return {};
         if (!broken_.empty()) throw std::runtime_error(broken_);
+        const auto began = Clock::now();
         try {
             load();
             std::vector<float> audio;
@@ -249,6 +257,7 @@ public:
                 audio = perform(notes, person, how, stop);
             } catch (const std::exception&) {                   // a graphics card that gave up: carry on without it
                 if (device_ != 2) throw;
+                note("the graphics card stopped; using the processor");
                 voice_.reset();
                 noCard_ = true;
                 load();
@@ -259,8 +268,12 @@ public:
             const auto skip = static_cast<size_t>((kLineRest - kPreroll) * rate);
             audio.erase(audio.begin(), audio.begin() + static_cast<std::ptrdiff_t>(std::min(skip, audio.size())));
             takes_.keep(key, audio);
+            float peak = 0;
+            for (float v : audio) peak = std::max(peak, std::abs(v));
+            note("sang " + std::to_string(static_cast<double>(audio.size()) / rate) + " s in " + since(began) + ", peak " + std::to_string(peak));
             return resample(audio, rate, sampleRate);
         } catch (const std::exception& e) {
+            note(std::string("failed: ") + e.what());
             broken_ = e.what();                                 // say it once; do not reload half a gigabyte per phrase
             throw std::runtime_error(broken_);
         }
@@ -268,6 +281,19 @@ public:
 
 private:
     Takes takes_;
+    std::filesystem::path log_;
+    using Clock = std::chrono::steady_clock;
+    static std::string since(Clock::time_point t) {
+        char s[32];
+        std::snprintf(s, sizeof s, "%.1f s", std::chrono::duration<double>(Clock::now() - t).count());
+        return s;
+    }
+    // For finding out what went wrong on someone's PC: times and errors only, never words or names.
+    void note(const std::string& text) const {
+        if (log_.empty()) return;
+        std::ofstream f(log_, std::ios::app);
+        f << std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count() << "  " << text << "\n";
+    }
     std::mutex m_;
     std::string broken_;
     bool noCard_ = false;
@@ -329,6 +355,7 @@ private:
 
     void load() {
         if (voice_) return;
+        const auto began = Clock::now();
         static std::mutex once;
         static const OrtApi* api = nullptr;
         {
@@ -370,12 +397,15 @@ private:
             if (std::isfinite(err) && err < 1e-3 * all) {
                 voice_ = std::move(v);
                 device_ = 2;
+                note("loaded in " + since(began) + ", on the graphics card");
                 return;
             }
-        } catch (const std::exception&) {}
+            note("the graphics card sang differently (" + std::to_string(err / all) + "); not using it");
+        } catch (const std::exception& e) { note(std::string("no graphics card: ") + e.what()); }
 #endif
         voice_ = std::move(onCpu);
         device_ = 1;
+        note("loaded in " + since(began) + ", on the processor");
     }
 
     // --- model calls ----------------------------------------------------------

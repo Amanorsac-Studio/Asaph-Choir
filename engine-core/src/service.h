@@ -24,7 +24,7 @@ public:
     // Waits only for what sounds between two moments of the song.
     bool waitReady(double fromSeconds, double toSeconds, int milliseconds);
 
-    struct PhraseState { int bus; double start, end; bool ready; };
+    struct PhraseState { int bus; double start, end; bool ready, heard; };   // heard: something of it can play already
     std::vector<PhraseState> phrases();
     int remaining();
     std::string trouble();                                       // why the real singers are not singing, or empty
@@ -47,7 +47,10 @@ private:
     std::condition_variable wake_, idle_;
     bool stop_ = false;
     Plan plan_;
-    std::vector<size_t> queue_;                                  // plan indices, next at the back
+    // Real singers take a while, so one lead per part sings the whole song first (a rehearsal) and the
+    // rest of the section joins afterwards. The lead's take is kept, so this costs nothing extra.
+    struct Task { size_t phrase; bool rehearsal; };
+    std::vector<Task> queue_;                                    // next at the back
     std::unordered_map<std::uint64_t, std::shared_ptr<std::atomic<bool>>> running_;  // raise to abandon
     std::string trouble_;
     std::uint64_t finished_ = 0;
