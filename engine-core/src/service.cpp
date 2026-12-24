@@ -12,7 +12,11 @@ RenderService::RenderService(Player& p, int threads, size_t cacheBytes) : player
 }
 
 RenderService::~RenderService() {
-    { std::lock_guard l(m_); stop_ = true; }
+    {
+        std::lock_guard l(m_);
+        stop_ = true;
+        for (auto& r : running_) *r.second = true;
+    }
     wake_.notify_all();
     for (auto& t : threads_) t.join();
 }
@@ -42,24 +46,52 @@ void RenderService::setPlan(Plan plan, double playhead) {
     std::unordered_set<std::uint64_t> shapes;
     for (const auto& p : plan_.phrases) shapes.insert(p.shape);
     std::erase_if(takes_, [&](const auto& t) { return !shapes.contains(t.first); });
+    // A take nobody will hear is abandoned, so the new one starts at once.
+    std::unordered_set<std::uint64_t> wanted;
+    for (const auto& p : plan_.phrases) wanted.insert(p.key);
+    for (auto& [key, abandon] : running_) if (!wanted.contains(key)) *abandon = true;
     publishLocked();
     wake_.notify_all();
     idle_.notify_all();
 }
 
+// The singers take one phrase at a time. A second worker keeps them fed while the first one mixes;
+// more would only claim phrases early and hold them against a change of plan.
+bool RenderService::readyToWorkLocked() const {
+    return !queue_.empty() && (running_.size() < 2 || !plan_.phrases[queue_.back()].singers);
+}
+
 void RenderService::work() {
     std::unique_lock l(m_);
     while (true) {
-        wake_.wait(l, [&] { return stop_ || !queue_.empty(); });
+        wake_.wait(l, [&] { return stop_ || readyToWorkLocked(); });
         if (stop_) return;
-        const PhraseJob job = plan_.phrases[queue_.back()];
+        PhraseJob job = plan_.phrases[queue_.back()];
         queue_.pop_back();
         if (running_.contains(job.key) || cache_.contains(job.key)) continue;
-        running_.insert(job.key);
+        const auto abandon = std::make_shared<std::atomic<bool>>(false);
+        running_[job.key] = abandon;
         l.unlock();
-        auto audio = std::make_shared<const dsp::StereoBuffer>(renderPhrase(job));
+        dsp::StereoBuffer take;
+        std::string trouble;
+        try {
+            take = renderPhrase(job, *abandon);
+        } catch (const std::exception& e) {                     // the song still plays, with the placeholder singer
+            trouble = e.what();
+            job.singers = nullptr;
+            take = renderPhrase(job, *abandon);
+        }
         l.lock();
         running_.erase(job.key);
+        if (!trouble.empty()) trouble_ = trouble;
+        wake_.notify_all();
+        if (*abandon) {                                         // undone again meanwhile: it is wanted after all
+            for (size_t i = 0; i < plan_.phrases.size(); ++i)
+                if (plan_.phrases[i].key == job.key && !cache_.contains(job.key)) { queue_.push_back(i); break; }
+            continue;
+        }
+        auto audio = std::make_shared<const dsp::StereoBuffer>(std::move(take));
+        ++finished_;
         const size_t bytes = audio->left.size() * 2 * sizeof(float);
         lru_.push_front({job.key, std::move(audio), bytes});
         cache_[job.key] = lru_.begin();
@@ -102,16 +134,26 @@ int RenderService::remainingLocked() const {
     for (const auto& p : plan_.phrases) n += !cache_.contains(p.key);
     return n;
 }
+std::string RenderService::trouble() { std::lock_guard l(m_); return trouble_; }
+
+template <class Done> bool RenderService::waitLocked(std::unique_lock<std::mutex>& l, int ms, Done done) {
+    while (!done()) {
+        const auto before = finished_;
+        if (!idle_.wait_for(l, std::chrono::milliseconds(ms), [&] { return done() || finished_ != before; })) return false;
+    }
+    return true;
+}
+
 int RenderService::remaining() { std::lock_guard l(m_); return remainingLocked(); }
 
 bool RenderService::waitIdle(int ms) {
     std::unique_lock l(m_);
-    return idle_.wait_for(l, std::chrono::milliseconds(ms), [&] { return remainingLocked() == 0; });
+    return waitLocked(l, ms, [&] { return remainingLocked() == 0; });
 }
 
 bool RenderService::waitReady(double from, double to, int ms) {
     std::unique_lock l(m_);
-    return idle_.wait_for(l, std::chrono::milliseconds(ms), [&] {
+    return waitLocked(l, ms, [&] {
         return std::none_of(plan_.phrases.begin(), plan_.phrases.end(), [&](const auto& p) {
             const double tail = p.bus == kCongregation ? 6 : 2;     // room and release ring on
             return p.startSeconds - kPreroll <= to && p.endSeconds + tail >= from && !cache_.contains(p.key);

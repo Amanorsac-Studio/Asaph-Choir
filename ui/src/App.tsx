@@ -226,6 +226,10 @@ export default function App() {
           <span className="state" role="status">
             {ready === "loading" ? "Waking the choir…" : ready === "failed" ? "Engine unavailable" : status.remaining ? `Singing ${status.phrases.length - status.remaining} of ${status.phrases.length} phrases…` : status.host ? "Following your DAW" : "Ready"}
           </span>
+          {status.voices && <span className={status.voices.name ? "voices" : "voices missing"}
+            title={status.voices.problem || (status.voices.device ? `Singing on your ${status.voices.device}.` : "The singers warm up on the first phrase.")}>
+            {status.voices.name ? `${status.voices.name}${status.voices.device ? ` · ${status.voices.device}` : ""}` : `Practice voice: ${status.voices.problem}`}
+          </span>}
         </div>
         <div className="files">
           <Btn onClick={() => dispatch({ type: "undo" })} disabled={!h.past.length}>Undo</Btn>

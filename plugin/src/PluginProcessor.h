@@ -11,6 +11,12 @@ struct SharedLexicon {                                  // one dictionary for al
     asaph::Lexicon words;
 };
 
+struct SharedSingers {                                  // one set of voices for all instances; loads on first use
+    SharedSingers();
+    std::shared_ptr<asaph::Singers> choir;              // null: the practice voice sings
+    std::string whyNot;
+};
+
 class AsaphProcessor : public juce::AudioProcessor, private juce::Timer {
 public:
     AsaphProcessor();
@@ -42,6 +48,7 @@ public:
     asaph::RenderService& service() { return service_; }
     asaph::Player& player() { return player_; }
     const asaph::Lexicon& lexicon() const { return lexicon_->words; }
+    const SharedSingers& singers() const { return *singers_; }
     void play(double fromBeat);
     void stop() { playing_ = false; }
 
@@ -57,6 +64,7 @@ private:
     void followTempoLocked();
 
     juce::SharedResourcePointer<SharedLexicon> lexicon_;
+    juce::SharedResourcePointer<SharedSingers> singers_;
     asaph::Player player_;
     asaph::RenderService service_{player_};
     mutable std::mutex projectLock_;                    // never taken by processBlock

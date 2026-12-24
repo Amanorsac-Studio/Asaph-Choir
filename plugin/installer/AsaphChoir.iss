@@ -32,6 +32,10 @@ Type: filesandordirs; Name: "{commoncf64}\VST3\Asaph Choir\Asaph Choir.vst3"
 Source: "{#Stage}\Asaph Choir.vst3\*"; DestDir: "{commoncf64}\VST3\Asaph Choir.vst3"; Flags: recursesubdirs ignoreversion
 Source: "{#Stage}\Asaph Choir.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Stage}\Check Asaph Choir.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Stage}\Voices\*"; DestDir: "{app}\Voices"; Flags: ignoreversion
+; The singers come separately (they are real people, and this build is public): a voice file lying
+; next to the installer is picked up, and one installed earlier stays.
+Source: "{src}\*.asaphvoices"; DestDir: "{app}\Voices"; Flags: external skipifsourcedoesntexist ignoreversion
 Source: "{#Stage}\THIRD_PARTY_NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]

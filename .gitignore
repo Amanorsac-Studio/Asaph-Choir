@@ -18,3 +18,8 @@ legal/agreements/*.pdf
 
 # built engine for the browser preview (tools/build_wasm.sh)
 ui/public/engine*.js
+
+# real people's voices never go in a public repository
+*.asaphvoices
+!engine-core/tests/data/test.asaphvoices
+*.take

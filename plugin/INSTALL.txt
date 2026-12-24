@@ -1,12 +1,14 @@
 ASAPH CHOIR - PROTOTYPE (Windows 10/11, 64-bit)
 
   1. Close Studio One.
-  2. Double-click "Install Asaph Choir.exe".
+  2. Put "Asaph Voices.asaphvoices" (the singers, sent separately) in the same
+     folder as the installer. You only need it the first time.
+  3. Double-click "Install Asaph Choir.exe".
      If Windows says "Windows protected your PC", click "More info", then
      "Run anyway". This test build is not signed yet.
-  3. At the end, leave "Check the plugin works on this PC" ticked. It tells you
+  4. At the end, leave "Check the plugin works on this PC" ticked. It tells you
      whether the plugin works and puts "Asaph Choir check.txt" on your desktop.
-  4. Open Studio One, press F5, choose Instruments and search for Asaph.
+  5. Open Studio One, press F5, choose Instruments and search for Asaph.
 
 SONGS THAT CHANGE TEMPO
   A DAW only tells a plugin the tempo at the playhead, so the choir learns your
@@ -14,6 +16,12 @@ SONGS THAT CHANGE TEMPO
   The first time it meets a change, a phrase may be slightly loose for a moment.
   If you edit the tempo track later, play that part through again.
 
+THE SINGERS
+  Each phrase is sung once and kept, so a new song takes a while and after that
+  opens at once. A graphics card makes the first time much faster. The top of the
+  window says which voices are singing and what they are running on. "Practice
+  voice" means the singers are not installed.
+
 KNOWN LIMITS
-  - The voices are a placeholder synthesiser, not trained singers.
+  - The singers sing in English only for now.
   - Studio One Prime, and some older Artist versions, cannot load plugins.

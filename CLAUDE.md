@@ -19,7 +19,7 @@ voicelab/training/train.sh WORK_DIR DATASET_DIR RUN_NAME                       #
 cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
 ctest --test-dir build --output-on-failure
-./build/asaph-render ui/src/demo.json out.wav [--autovoice gospel|smooth] [--stems DIR] [--crowd]
+./build/asaph-render ui/src/demo.json out.wav [--autovoice gospel|smooth] [--stems DIR] [--crowd] [--voices DIR]
 ```
 Under AddressSanitizer set `ASAN_OPTIONS=alloc_dealloc_mismatch=0` (test_core counts allocations).
 
@@ -33,6 +33,14 @@ ctest --test-dir build-plugin -C Release                 # includes a simulated 
 tools/run_pluginval.ps1                                  # strictness 10; required before calling plugin work done
 ```
 Windows also needs the WebView2 SDK: see the `plugin-windows` job in `.github/workflows/ci.yml`.
+
+## Real singers
+```
+python voicelab/export/export_models.py DIFFSINGER_DIR ACOUSTIC_EXP VARIANCE_EXP OUT_DIR   # trained models -> ONNX (torch 2.5)
+python voicelab/export/make_voice_pack.py MODELS_DIR parts.json OUT.asaphvoices            # one file for the app; keep outside the repo
+python voicelab/export/make_test_pack.py engine-core/tests/data/test.asaphvoices           # the tiny humming pack the builds test with
+```
+`--voices DIR` needs a `.asaphvoices` file and ONNX Runtime 1.24.4 in DIR; `ASAPH_TAKES=DIR` keeps finished takes. See `voicepacks/README.md`.
 
 ## Editor (React)
 ```
@@ -56,6 +64,8 @@ Python is the source of truth for Auto-Voice and word handling. Change a render'
   learns it during playback; it is saved in the DAW session as `host_tempo`, never in `.asaph` files. The audio thread
   places audio by beat, with the tempo map that travels inside each `Timeline`. The same maths lives in
   `ui/src/model/tempo.ts` and `voicelab/asaphlab/score.py`; tests in all three share one table of numbers.
+- Singers: `engine-core/src/singers.cpp` loads ONNX Runtime at run time, so every build works without it and falls back to
+  `voice.cpp`. One phrase at a time; edits raise a stop flag. Only the vocoder runs on the graphics card.
 - Messages: `ui/src/engine/juce.ts` <-> `plugin/src/PluginEditor.cpp`, event name `asaph`.
 - The browser preview uses the same C++ through WebAssembly (`ui/src/engine/browser.ts`).
 

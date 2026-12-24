@@ -90,9 +90,13 @@ void AsaphEditor::timerCallback() {
         phrases.push_back({{"bus", p.bus}, {"start", p.start}, {"end", p.end}, {"ready", p.ready}});
         left += !p.ready;
     }
+    const auto& s = processor_.singers();
+    const auto trouble = processor_.service().trouble();
+    const json voices = {{"name", s.choir && trouble.empty() ? s.choir->name() : ""}, {"device", s.choir ? s.choir->runsOn() : ""},
+                         {"problem", s.choir ? trouble : s.whyNot}};
     for (int b = 0; b < asaph::kNumBuses; ++b) peaks.push_back(processor_.player().peak(b));
     send({{"type", "status"}, {"data", {{"playing", t.playing}, {"host", t.host}, {"seconds", t.seconds}, {"beat", t.beat}, {"hostTempo", t.tempo},
-                                        {"remaining", left}, {"phrases", phrases}, {"peaks", peaks}}}});
+                                        {"remaining", left}, {"phrases", phrases}, {"peaks", peaks}, {"voices", voices}}}});
     if (const int r = processor_.tempoRevision; r != seenTempo_) {
         seenTempo_ = r;
         send({{"type", "tempo"}, {"data", asaph::temposToJson(processor_.hostTempos())}});
@@ -117,7 +121,7 @@ void AsaphEditor::exportStems(int id) {
             safe->files_.addJob([safe, id, folder, gains, &service] {
                 json reply = json::object();
                 asaph::Plan plan;
-                if (!service.waitIdle(300000)) reply["error"] = "Rendering took too long. Try again once it has finished.";
+                if (!service.waitIdle(900000)) reply["error"] = "Rendering took too long. Try again once it has finished.";
                 const auto audio = service.audio(plan);
                 if (plan.phrases.empty()) reply["error"] = "There is nothing to export yet.";
                 if (!reply.contains("error")) {

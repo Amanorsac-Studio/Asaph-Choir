@@ -7,6 +7,32 @@ SharedLexicon::SharedLexicon() {
     words.load({BinaryData::en_lexicon_txt, static_cast<size_t>(BinaryData::en_lexicon_txtSize)});
 }
 
+#if JUCE_WINDOWS
+static constexpr auto kLocalData = juce::File::windowsLocalAppData;   // not the roaming one: takes are big
+#else
+static constexpr auto kLocalData = juce::File::userApplicationDataDirectory;
+#endif
+
+SharedSingers::SharedSingers() {
+    // The installer puts them beside the app, where only an administrator can change them: the
+    // folder also holds a library this process will load.
+   #if JUCE_WINDOWS
+    const auto folder = juce::File::getSpecialLocation(juce::File::globalApplicationsDirectory)
+                            .getChildFile("Aquarii Audio/Asaph Choir/Voices");
+   #else
+    const juce::File folder(juce::SystemStats::getEnvironmentVariable("ASAPH_VOICES", "/opt/asaph-choir/voices"));
+   #endif
+    const auto path = [](const juce::File& f) {
+       #if JUCE_WINDOWS
+        return std::filesystem::path(f.getFullPathName().toWideCharPointer());
+       #else
+        return std::filesystem::path(f.getFullPathName().toStdString());
+       #endif
+    };
+    choir = asaph::Singers::openFolder(path(folder), whyNot);
+    if (choir) choir->keepTakesIn(path(juce::File::getSpecialLocation(kLocalData).getChildFile("Aquarii Audio/Asaph Choir/Takes")));
+}
+
 AsaphProcessor::BusesProperties AsaphProcessor::buses() {
     BusesProperties p;
     for (int b = 0; b < asaph::kNumBuses; ++b)
@@ -69,7 +95,7 @@ void AsaphProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBu
             followTempoLocked();
             if (hasBeat) from = plannedTempo_.seconds(beat);
         }
-        service_.waitReady(from, from + 2 * length, 120000);
+        service_.waitReady(from, from + 2 * length, 900000);
     }
 
     buffer.clear();                                     // before taking write pointers: JUCE tracks "is silent"
@@ -108,7 +134,7 @@ std::string AsaphProcessor::applyLocked(const std::string& json) {
         const auto gains = asaph::busGains(score);
         for (int b = 0; b < asaph::kNumBuses; ++b) player_.setGain(b, gains[static_cast<size_t>(b)]);
         // In a DAW, the DAW is the clock.
-        auto plan = asaph::planScore(score, lexicon_->words, rate, follower_.known() ? &follower_.map() : nullptr);
+        auto plan = asaph::planScore(score, lexicon_->words, rate, follower_.known() ? &follower_.map() : nullptr, singers_->choir);
         plannedTempo_ = plan.tempo;
         service_.setPlan(std::move(plan), plannedTempo_.seconds(shownBeat_));
         follower_.planned();

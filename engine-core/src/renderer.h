@@ -7,11 +7,12 @@
 #include "ensemble/ensemble.h"
 #include "g2p.h"
 #include "score.h"
+#include "singers.h"
 #include "voice.h"
 
 namespace asaph {
 
-inline constexpr int kEngineVersion = 4;                        // bump to invalidate caches
+inline constexpr int kEngineVersion = 5;                        // bump to invalidate caches
 enum Bus { kMix = 0, kSoprano, kAlto, kTenor, kBass, kCongregation, kNumBuses };
 inline const char* const kBusNames[kNumBuses] = {"Mix", "Soprano", "Alto", "Tenor", "Bass", "Congregation"};
 
@@ -22,6 +23,7 @@ struct PhraseJob {
     Part settings;                                              // notes left empty
     Crowd crowd;                                                // Congregation only
     double sampleRate = 48000;
+    std::shared_ptr<Singers> singers;                           // null: the placeholder singer
     std::uint64_t key = 0;                                      // hash of everything above but the start
     std::uint64_t shape = 0;                                    // same music at the same beats, whatever the tempo
 };
@@ -35,10 +37,13 @@ struct Plan {
 };
 
 // `hostTempo`, when given, replaces the project's own tempo.
-Plan planScore(const Score&, const Lexicon&, double sampleRate, const TempoMap* hostTempo = nullptr);
+Plan planScore(const Score&, const Lexicon&, double sampleRate, const TempoMap* hostTempo = nullptr,
+               std::shared_ptr<Singers> singers = nullptr);
 
-// Pure and thread-safe. Sample 0 sits kPreroll before startSeconds.
-dsp::StereoBuffer renderPhrase(const PhraseJob&);
+// Pure and thread-safe. Sample 0 sits kPreroll before startSeconds. Empty when `stop` was raised;
+// throws std::runtime_error when the singers cannot run.
+inline const std::atomic<bool> kNeverStop{false};
+dsp::StereoBuffer renderPhrase(const PhraseJob&, const std::atomic<bool>& stop = kNeverStop);
 
 // Fader, mute, solo and Congregation Blend combined, indexed by Bus.
 std::array<float, kNumBuses> busGains(const Score&);

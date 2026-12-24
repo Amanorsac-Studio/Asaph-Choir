@@ -28,6 +28,7 @@ header .play{background:#fff;color:#5a0f27;font-weight:750;min-width:72px}
 .files{margin-left:auto}
 .time{font-variant-numeric:tabular-nums;font-size:19px;font-weight:650;min-width:64px;text-align:right}
 .state{font-size:13px;opacity:.9;min-width:190px;padding-left:6px}
+.voices{font-size:13px;opacity:.9}.voices.missing{font-weight:600;opacity:1}
 
 .song{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:end;padding:9px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
 .field{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--dim)}

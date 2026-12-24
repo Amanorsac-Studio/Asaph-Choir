@@ -45,6 +45,17 @@ jobs:
         env:
           # test_core counts allocations with its own operator new
           ASAN_OPTIONS: alloc_dealloc_mismatch=0
+      - name: Sing with the test choir
+        if: matrix.name != 'thread-checker'   # the runtime itself is not built for the thread checker
+        env:
+          ASAN_OPTIONS: alloc_dealloc_mismatch=0:detect_leaks=0
+        run: |
+          curl -sSLo ort.zip https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.24.4/microsoft.ml.onnxruntime.1.24.4.nupkg
+          echo "4b978d5065b85e7004b6c6f60ca494bd978fbe6836cbf0a0b52d82b61ab99638  ort.zip" | sha256sum -c
+          mkdir test-voices && unzip -qjo ort.zip runtimes/linux-x64/native/libonnxruntime.so -d test-voices
+          cp engine-core/tests/data/test.asaphvoices test-voices/
+          for i in 1 2; do ASAPH_TAKES=takes ./build/asaph-render ui/src/demo.json $i.wav --voices test-voices --crowd | tee sung.txt; done
+          grep "sung by Test Choir" sung.txt && cmp 1.wav 2.wav
 
   ui:
     runs-on: ubuntu-latest
@@ -104,6 +115,24 @@ jobs:
         shell: bash
       - run: cmake --build build-plugin --config Release -j 4
       - run: ctest --test-dir build-plugin -C Release --output-on-failure
+      - name: Get the voice engine and sing with the test choir
+        shell: bash
+        run: |
+          mkdir -p stage/Voices nuget/ort nuget/dml
+          curl -sSLo ort.zip https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime.directml/1.24.4/microsoft.ml.onnxruntime.directml.1.24.4.nupkg
+          curl -sSLo dml.zip https://api.nuget.org/v3-flatcontainer/microsoft.ai.directml/1.15.4/microsoft.ai.directml.1.15.4.nupkg
+          echo "57e9f11b73437bef7a309496135d4c1f96b1a8e9ddba60013fa27bfc1d788681 *ort.zip" | sha256sum -c
+          echo "4e7cb7ddce8cf837a7a75dc029209b520ca0101470fcdf275c1f49736a3615b9 *dml.zip" | sha256sum -c
+          7z x -y -onuget/ort ort.zip > /dev/null && 7z x -y -onuget/dml dml.zip > /dev/null
+          cp nuget/ort/runtimes/win-x64/native/onnxruntime.dll nuget/dml/bin/x64-win/DirectML.dll stage/Voices/
+          cp nuget/ort/LICENSE "stage/Voices/ONNX Runtime licence.txt"
+          cp nuget/ort/ThirdPartyNotices.txt "stage/Voices/ONNX Runtime notices.txt"
+          cp nuget/dml/LICENSE.txt "stage/Voices/DirectML licence.txt"
+          cp nuget/dml/ThirdPartyNotices.txt "stage/Voices/DirectML notices.txt"
+          cp -r stage/Voices test-voices && cp engine-core/tests/data/test.asaphvoices test-voices/
+          RENDER=$(find build-plugin -name asaph-render.exe | head -1)
+          "$RENDER" ui/src/demo.json sung.wav --voices test-voices --crowd | tee sung.txt
+          grep "sung by Test Choir" sung.txt
       - name: Validate the plugin (strictness 10)
         run: ./tools/run_pluginval.ps1
       - name: Build the installer
@@ -124,8 +153,11 @@ jobs:
           New-Item -ItemType Directory -Force $vst | Out-Null
           Copy-Item "stage/Asaph Choir.vst3/Contents/x86_64-win/Asaph Choir.vst3" "$vst/Asaph Choir.vst3"
           function Run($exe, $a) { $p = Start-Process $exe -ArgumentList $a -Wait -PassThru; if ($p.ExitCode -ne 0) { throw "$exe failed: $($p.ExitCode)" } }
+          Copy-Item "engine-core/tests/data/test.asaphvoices" out/
           Run "out/Install Asaph Choir.exe" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART"
           $app = "C:\Program Files\Aquarii Audio\Asaph Choir"
+          Remove-Item "out/test.asaphvoices"
+          if (-not (Test-Path "$app\Voices\test.asaphvoices")) { throw "the installer did not pick up the voice file" }
           Run "$app\Check Asaph Choir.exe" "/quiet"
           ./tools/run_pluginval.ps1 "$vst/Asaph Choir.vst3"
           Run "$app\unins000.exe" "/VERYSILENT /SUPPRESSMSGBOXES"

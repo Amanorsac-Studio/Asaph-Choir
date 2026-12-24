@@ -6,7 +6,10 @@ each phase gate; Nene signs off before release builds.
 | Asset | Type | License | Commercial OK? | Ships? | Notes |
 |---|---|---|---|---|---|
 | JUCE 8 | framework | JUCE license (tiered) | ⚠ verify tier vs revenue at Phase 6 | yes (linked) | GPL/commercial dual; check revenue threshold before launch |
-| ONNX Runtime | runtime | MIT | ✅ | yes | vendor-neutral inference |
+| ONNX Runtime 1.24.4 (DirectML build) | runtime + headers | MIT (package LICENSE read 2026-12-24, copy in `third_party/onnxruntime/LICENSE`) | ✅ | yes (`onnxruntime.dll`, installed in `Voices/`) | its third-party notices ship beside it |
+| Microsoft DirectML 1.15.4 | runs the voices on the graphics card | Microsoft Software License Terms (read 2026-12-24) | ✅ section 1a allows distribution inside applications for Windows | yes (`DirectML.dll`, Windows only) | proprietary, not open source: never offer it on its own, keep its notices; ships with its licence |
+| Asaph Voices 1 (24 trained singers) | voice pack | our own, trained on the owner's recordings | ⚠ written consent of every singer needed before any sale | separately, never in this repository | real people: labels only, no names |
+| `engine-core/tests/data/test.asaphvoices` | test data | our own (made by `make_test_pack.py`) | ✅ | no | a hum, nobody's voice |
 | React / Vite / Vitest | UI tooling | MIT | ✅ | build-time only | |
 | numpy / pytest | Python tooling | BSD/MIT | ✅ | no (dev only) | |
 | openvpi DiffSinger | training code | Apache-2.0 (LICENSE read 2026-12-22) | ✅ | no (training only; exported models are ours) | README forbids generating anyone's voice without their consent: keep the written permissions on file. Pinned commit `17d8140` (2026-11-19), checked end to end 2026-12-23. Its community pretrained files are separate and NOT cleared |
@@ -15,7 +18,7 @@ each phase gate; Nene signs off before release builds.
 | OpenUtau | test harness | MIT (verify) | pending verification | no | smoke-testing voice packs only |
 | Community test voicebank (TBD) | voicebank | **NONCOMMERCIAL-TEST-ONLY** | ❌ | **never** | delete before release builds (§10.4) |
 | NSF-HiFiGAN community checkpoint | vocoder weights | **typically non-commercial** | ❌ | **never** | KNOWN TRAP (§7·2F): train/fine-tune our own (Path A) or verified-permissive alternative (Path B) |
-| NVIDIA BigVGAN v2 code + `bigvgan_v2_44khz_128band_512x` weights | vocoder | MIT for code and weights (LICENSE and Hugging Face model card read 2026-12-22) | ✅ by licence | planned | Path B candidate, replaces the NSF-HiFiGAN trap. NVIDIA lists training data only as "Large-scale Compilation". Large (122M parameters): speed on a normal PC is untested. Notice must ship |
+| NVIDIA BigVGAN v2 code + `bigvgan_v2_44khz_128band_512x` weights | vocoder | MIT for code and weights (LICENSE and Hugging Face model card read 2026-12-22) | ✅ by licence | yes (converted weights inside the voice pack) | Path B, replaces the NSF-HiFiGAN trap. NVIDIA lists training data only as "Large-scale Compilation". Large (122M parameters): about 2.7 times slower than real time on 4 slow processor cores (measured 2026-12-24), so it wants a graphics card. Notice ships |
 | openvpi SingingVocoders | vocoder training code | MIT (read 2026-12-22) | ✅ code only | no | its released weights are CC BY-NC-SA: never use |
 | openvpi "vocoders" repo | vocoder weights / code | AGPL-3.0 LICENSE, weights non-commercial | ❌ | **never** | same trap as NSF-HiFiGAN |
 | SOFA | word-to-sound aligner code | MIT (read 2026-12-22) | ✅ code | no (training only) | each pretrained aligner model needs its own check before use |

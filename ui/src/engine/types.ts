@@ -11,6 +11,7 @@ export interface Status {
   remaining: number;
   phrases: PhraseStatus[];
   peaks: number[];      // by bus: mix, S, A, T, B, congregation
+  voices?: { name: string; device: string; problem: string }; // app only; no name = the practice voice
 }
 export const IDLE: Status = { playing: false, host: false, seconds: 0, beat: 0, hostTempo: 0, remaining: 0, phrases: [], peaks: [0, 0, 0, 0, 0, 0] };
 

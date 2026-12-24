@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <new>
@@ -304,6 +305,68 @@ static void service(const Lexicon& lex) {
     CHECK(s.waitIdle(1000) && s.remaining() == 0, "an empty song is fine");
 }
 
+// A voice file comes from outside, so a wrong one must be refused politely.
+static void voiceFiles() {
+    namespace fs = std::filesystem;
+    const auto dir = fs::temp_directory_path() / "asaph-voice-test";
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    const auto file = dir / "x.asaphvoices", runtime = dir / "runtime";
+    std::ofstream(runtime) << "not a library";
+    const auto write = [&](const std::string& magic, std::uint32_t format, std::uint32_t length, const std::string& text) {
+        std::ofstream f(file, std::ios::binary);
+        f << magic;
+        f.write(reinterpret_cast<const char*>(&format), 4);
+        f.write(reinterpret_cast<const char*>(&length), 4);
+        f << text << std::string(200, '\0');
+    };
+    std::string why;
+    const auto refused = [&] { why.clear(); return Singers::open(file, runtime, why) == nullptr && !why.empty(); };
+    CHECK(refused() && Singers::openFolder(dir / "none", why) == nullptr, "no voices installed");
+    json j = {{"id", "t"}, {"name", "Test"}, {"sample_rate", 44100}, {"hop", 512}, {"mel_bins", 128}, {"hidden", 384},
+              {"depth", 0.6}, {"steps", 20}, {"melody_noise", 64}, {"phonemes", {{"SP", 1}, {"AH", 2}}}, {"gain", {1.0}},
+              {"parts", {{"S", {0}}}}, {"blobs", {{"words", {{"offset", 0}, {"size", 64}, {"hash", "0"}}}}}};
+    const auto with = [&](const char* at, json v) {
+        auto bad = j;
+        bad[json::json_pointer(at)] = std::move(v);
+        const auto t = bad.dump();
+        write("ASAPHVOX", 1, static_cast<std::uint32_t>(t.size()), t);
+    };
+    write("NOTVOICE", 1, 2, "{}");
+    CHECK(refused(), "wrong kind of file");
+    write("ASAPHVOX", 9, 2, "{}");
+    CHECK(refused(), "a newer format");
+    write("ASAPHVOX", 1, 0xffffffffu, "{}");
+    CHECK(refused(), "an impossible length");
+    write("ASAPHVOX", 1, 2, "{]");
+    CHECK(refused(), "broken index");
+    with("/parts/S/0", 7);
+    CHECK(refused(), "a singer who is not there");
+    with("/blobs/words/size", 1e15);
+    CHECK(refused(), "a part bigger than the file");
+    with("/blobs/words/offset", 18446744073709551600ULL);
+    CHECK(refused(), "an offset that wraps around");
+    with("/hop", 0);
+    CHECK(refused(), "a hop of nothing");
+    with("/name", "Test");
+    const auto singers = Singers::open(file, runtime, why);
+    CHECK(singers && singers->count(kSoprano) == 1 && singers->count(kBass) == 0 && singers->runsOn().empty(), "a sound index opens");
+    if (!singers) return;
+    // The voices cannot run, so the song is sung by the placeholder and the reason is kept.
+    Lexicon lex;
+    Player p;
+    {
+        RenderService s(p, 2);
+        s.setPlan(planScore(scoreFromJson(song(json::array({note(0, 1, 67)}))), lex, 48000, nullptr, singers));
+        CHECK(s.waitIdle(30000) && !s.trouble().empty(), "falls back when the voices fail");
+        Plan plan;
+        CHECK(!s.audio(plan)[0]->left.empty(), "and still sings");
+    }
+    CHECK(planScore(scoreFromJson(song(json::array({note(0, 1, 67)}))), lex, 48000).phrases[0].key !=
+          planScore(scoreFromJson(song(json::array({note(0, 1, 67)}))), lex, 48000, nullptr, singers).phrases[0].key, "voices change the key");
+    fs::remove_all(dir);
+}
+
 static void mixer() {
     auto j = song(json::array({note(0, 1, 67)}), "", true);
     j["crowd"]["blend"] = 0.5;
@@ -341,6 +404,7 @@ int main() {
     audioThread();
     service(lex);
     requests(lex);
+    voiceFiles();
     mixer();
     std::printf(failures ? "engine-core: %d failure(s)\n" : "engine-core: all tests passed\n", failures);
     return failures ? 1 : 0;

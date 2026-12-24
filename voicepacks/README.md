@@ -1,29 +1,23 @@
 # Voice packs
 
-Built model bundles (~100–300 MB each) — distributed as release assets, not
-committed. Layout per pack:
+A voice pack is one file, `<name>.asaphvoices` (about 470 MB), holding every singer and the five
+models that make them sing. It is never committed: the singers are real people and this repository
+is public (`.gitignore` blocks it).
 
+Making one, from trained models:
 ```
-voicepacks/<pack-id>/
-├── manifest.json
-├── variance.onnx
-├── acoustic.onnx
-└── vocoder.onnx        # commercial-clean only (§7·2F)
+python voicelab/export/export_models.py DIFFSINGER_DIR ACOUSTIC_EXP VARIANCE_EXP MODELS_DIR
+python voicelab/export/make_voice_pack.py MODELS_DIR parts.json "Asaph Voices.asaphvoices"
 ```
+`parts.json` says who sings which part, lead singer first; the format is at the top of
+`make_voice_pack.py`, and the reader is `engine-core/src/singers.cpp`.
 
-`manifest.json` schema:
-```json
-{
-  "id": "soprano-v1-adjoa",
-  "name": "Soprano V1 'Adjoa'",
-  "part": "S",
-  "range": {"low": "A3", "high": "F5"},
-  "license_id": "AGR-2026-001",
-  "engine_version": 1,
-  "model_hashes": {"variance": "sha256:...", "acoustic": "sha256:...", "vocoder": "sha256:..."},
-  "languages": ["en", "twi"]
-}
-```
+Where the app looks:
+- Windows: `C:\Program Files\Aquarii Audio\Asaph Choir\Voices`. The installer copies any
+  `.asaphvoices` file lying next to it. The last name in the alphabet wins if there are several.
+- Linux checks: the folder in `ASAPH_VOICES`, which also needs `libonnxruntime.so` 1.24.4.
 
-`license_id` must match a countersigned agreement row in `legal/` and a
-commercial-OK chain in `legal/license_inventory.md`.
+Without a pack the app sings with the placeholder ("Practice voice"). Finished takes are kept in the
+user's local app data under `Aquarii Audio/Asaph Choir/Takes`, up to 2 GB.
+
+Before a pack is sold, every singer in it needs a countersigned agreement in `legal/`.

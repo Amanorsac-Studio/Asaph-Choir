@@ -31,6 +31,7 @@ std::uint64_t hashOf(const PhraseJob& j, const std::vector<double>* beats = null
         for (double v : {beats ? (*beats)[2 * i] : n.start, beats ? (*beats)[2 * i + 1] : n.duration, n.pitch, n.velocity, double(n.melisma)}) h.num(v);
         for (const auto& p : n.phonemes) h.text(p);
     }
+    if (j.singers) { const auto id = j.singers->id(); h.bytes(&id, sizeof id); }
     if (j.bus == kCongregation)
         for (double v : {double(j.crowd.size), j.crowd.distance, j.crowd.room, j.crowd.sloppiness,
                          j.crowd.octaveMix, j.crowd.swell}) h.num(v);
@@ -42,7 +43,7 @@ constexpr double kMaxPhraseBeats = 20;                          // in beats, so 
 
 } // namespace
 
-Plan planScore(const Score& s, const Lexicon& lex, double sampleRate, const TempoMap* hostTempo) {
+Plan planScore(const Score& s, const Lexicon& lex, double sampleRate, const TempoMap* hostTempo, std::shared_ptr<Singers> singers) {
     Plan plan;
     plan.sampleRate = sampleRate;
     plan.tempo = hostTempo ? *hostTempo : tempoMap(s);
@@ -91,6 +92,7 @@ Plan planScore(const Score& s, const Lexicon& lex, double sampleRate, const Temp
                 job.bus = b + 1;
                 job.settings = settings;
                 job.sampleRate = sampleRate;
+                job.singers = singers;
                 job.startSeconds = at;
             }
             SungNote sung{at - job.startSeconds, len, double(n.pitch), n.velocity, words.notes[i].melisma,
@@ -107,13 +109,43 @@ Plan planScore(const Score& s, const Lexicon& lex, double sampleRate, const Temp
     return plan;
 }
 
-dsp::StereoBuffer renderPhrase(const PhraseJob& j) {
+namespace {
+// The crowd from real people: three women on the melody, two men an octave down, shared out among
+// the seats. The crowd stage gives every seat its own pitch, timing and place.
+std::vector<std::vector<float>> crowdOfSingers(const PhraseJob& j, const std::vector<int>& octaves, double sloppiness,
+                                               std::uint64_t seed, const std::atomic<bool>& stop) {
+    struct Person { int bus, who, octave; };
+    static constexpr Person kWomen[] = {{kSoprano, 1, 0}, {kAlto, 0, 0}, {kSoprano, 0, 0}}, kMen[] = {{kTenor, 0, -1}, {kTenor, 1, -1}};
+    std::vector<std::vector<float>> women, men, out;
+    double top = 0;
+    for (const auto& n : j.notes) top = std::max(top, n.pitch);
+    const auto sing = [&](const Person& p) {
+        Performance how{0.5, 0.35, 0.45, top >= 60 ? p.octave : 0, sloppiness, seed + static_cast<std::uint64_t>(p.bus * 10 + p.who)};
+        return stop ? std::vector<float>{} : j.singers->sing(j.notes, p.bus, p.who, how, j.sampleRate, stop);
+    };
+    for (const auto& p : kWomen) women.push_back(sing(p));
+    for (const auto& p : kMen) men.push_back(sing(p));
+    size_t w = 0, m = 0;
+    for (int o : octaves) out.push_back(o < 0 ? men[m++ % men.size()] : women[w++ % women.size()]);
+    return out;
+}
+} // namespace
+
+dsp::StereoBuffer renderPhrase(const PhraseJob& j, const std::atomic<bool>& stop) {
     const auto partSeed = static_cast<std::uint64_t>(j.bus) * 1000;
     if (j.bus != kCongregation) {
         // At most three full renders per part; the rest of the section are clones.
         const int distinct = std::min(3, j.settings.sectionSize);
         std::vector<std::vector<float>> voices;
+        const bool real = j.singers && j.singers->count(j.bus) > 0;
         for (int v = 0; v < distinct; ++v) {
+            if (real) {
+                Performance how{j.settings.breathiness, j.settings.vibrato, j.settings.brightness, 0, 0,
+                                partSeed + static_cast<std::uint64_t>(v) + 1};
+                voices.push_back(j.singers->sing(j.notes, j.bus, v, how, j.sampleRate, stop));
+                if (stop) return {};
+                continue;
+            }
             VoiceSettings vs;
             vs.formantScale = kTract[j.bus] * (1.0 + 0.035 * (v == 1 ? 1 : v == 2 ? -1 : 0));
             vs.breathiness = j.settings.breathiness;
@@ -135,7 +167,10 @@ dsp::StereoBuffer renderPhrase(const PhraseJob& j) {
     for (const auto& p : clones) used[static_cast<size_t>(p.seedIndex)] = true;
     std::vector<std::vector<float>> seeds(octaves.size());
     dsp::Rng rng(partSeed + 5);
-    for (size_t i = 0; i < seeds.size(); ++i) {
+    const bool real = j.singers && j.singers->count(kSoprano) && j.singers->count(kAlto) && j.singers->count(kTenor);
+    if (real) seeds = crowdOfSingers(j, octaves, c.sloppiness, partSeed + 100, stop);
+    if (stop) return {};
+    for (size_t i = 0; i < seeds.size() && !real; ++i) {
         VoiceSettings vs;
         const int oct = octaves[i];
         vs.formantScale = (oct < 0 ? 0.98 : 1.1) * rng.uniform(0.94, 1.06);

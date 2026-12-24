@@ -1,6 +1,7 @@
 // Background rendering: a worker pool that turns the latest plan into audio,
 // phrase by phrase, newest edits first, with an in-memory cache.
 #pragma once
+#include <atomic>
 #include <condition_variable>
 #include <list>
 #include <mutex>
@@ -18,6 +19,7 @@ public:
     ~RenderService();
 
     void setPlan(Plan, double playheadSeconds = 0);
+    // Both waits give up after this long without a single phrase finishing.
     bool waitIdle(int milliseconds);
     // Waits only for what sounds between two moments of the song.
     bool waitReady(double fromSeconds, double toSeconds, int milliseconds);
@@ -25,6 +27,7 @@ public:
     struct PhraseState { int bus; double start, end; bool ready; };
     std::vector<PhraseState> phrases();
     int remaining();
+    std::string trouble();                                       // why the real singers are not singing, or empty
 
     using Audio = std::shared_ptr<const dsp::StereoBuffer>;
     // Finished audio for every phrase of the current plan (null while rendering).
@@ -36,6 +39,8 @@ private:
     void trimLocked();
     Audio findLocked(std::uint64_t key);
     int remainingLocked() const;
+    bool readyToWorkLocked() const;
+    template <class Done> bool waitLocked(std::unique_lock<std::mutex>&, int milliseconds, Done);
 
     Player& player_;
     std::mutex m_;
@@ -43,7 +48,9 @@ private:
     bool stop_ = false;
     Plan plan_;
     std::vector<size_t> queue_;                                  // plan indices, next at the back
-    std::unordered_set<std::uint64_t> running_;
+    std::unordered_map<std::uint64_t, std::shared_ptr<std::atomic<bool>>> running_;  // raise to abandon
+    std::string trouble_;
+    std::uint64_t finished_ = 0;
     struct Entry { std::uint64_t key; Audio audio; size_t bytes; };
     std::list<Entry> lru_;                                       // most recent first
     std::unordered_map<std::uint64_t, std::list<Entry>::iterator> cache_;

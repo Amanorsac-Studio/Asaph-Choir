@@ -96,6 +96,16 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR args, int) {
         ok = factory && (!init || init()) && factory();
         verdict = ok ? "The plugin is installed and works on this PC." : "The plugin loaded but did not start.";
     }
+    const fs::path voices = folder(FOLDERID_ProgramFilesX64) / "Aquarii Audio" / "Asaph Choir" / "Voices";
+    LoadLibraryExW((voices / "DirectML.dll").c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
+    if (ok && !LoadLibraryExW((voices / "onnxruntime.dll").c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH)) {
+        ok = false;
+        verdict = "The plugin works, but its voice engine did not load: " + explain(GetLastError());
+    }
+    bool singers = false;
+    for (fs::directory_iterator it(voices, ec), end; !ec && it != end; it.increment(ec)) singers |= it->path().extension() == L".asaphvoices";
+    log << "Singers installed: " << (singers ? "yes" : "no") << "\r\n";
+    if (ok && !singers) verdict += "\n\nThe singers are not installed yet: put the file \"Asaph Voices.asaphvoices\" in the same folder as the installer and run the installer again.";
     log << "Result: " << verdict << "\r\n\r\nStudio One programs found:\r\n";
 
     bool studio = false;
