@@ -34,7 +34,13 @@ All voices share one model (`base.yaml`, `variance_base.yaml`), each singer labe
 the others. Singers with under 3 minutes sit out. Judge by ear at 40,000 steps before paying for 100,000.
 
 **Size of the job** (24 singers, 230 min, 7,879 phrases with augmentation): about 17 TFLOP per step for the sound
-model and 3 for timing and pitch. On a 24 GB-class card that suggests 7-13 hours to the first listen and 17-33 for
-the full run. This is an estimate: time the first 500 steps on the rented machine and work out the real figure.
+model and 3 for timing and pitch.
 
-Rehearsed on a processor only (2026-12-23): all steps, resume and playback work. Not yet run on a graphics card.
+Measured on a rented RTX 4090 at $0.89 an hour (2026-12-23/24, 24 singer labels, 230 minutes):
+- Sound model: 4 to 6.5 steps a second. Steps 40,000 to 100,000 took about 2 h 45 min, set-up and test singing included.
+- Timing and pitch model: its test score was flat from step 4,000; stopped at 40,000.
+- Cost: about $2.45 to the first listen and $2.41 for the rest, about $5 in all.
+- 40,000 against 100,000 steps: tuning equally good, sudden clicks 0.83 to 0.60 a second, roughness (shimmer) 4.7% to 4.5%.
+  A small gain, so better recordings or our own vocoder should help more than extra steps.
+
+Keep the training data on the local disk, not a network disk: reading it over the network slows training down.
