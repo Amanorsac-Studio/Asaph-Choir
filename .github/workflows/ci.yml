@@ -153,10 +153,11 @@ jobs:
           New-Item -ItemType Directory -Force $vst | Out-Null
           Copy-Item "stage/Asaph Choir.vst3/Contents/x86_64-win/Asaph Choir.vst3" "$vst/Asaph Choir.vst3"
           function Run($exe, $a) { $p = Start-Process $exe -ArgumentList $a -Wait -PassThru; if ($p.ExitCode -ne 0) { throw "$exe failed: $($p.ExitCode)" } }
-          Copy-Item "engine-core/tests/data/test.asaphvoices" out/
+          New-Item -ItemType Directory "out/Asaph Voices" | Out-Null
+          Copy-Item "engine-core/tests/data/test.asaphvoices" "out/Asaph Voices/"
           Run "out/Install Asaph Choir.exe" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART"
           $app = "C:\Program Files\Aquarii Audio\Asaph Choir"
-          Remove-Item "out/test.asaphvoices"
+          Remove-Item -Recurse "out/Asaph Voices"
           if (-not (Test-Path "$app\Voices\test.asaphvoices")) { throw "the installer did not pick up the voice file" }
           Run "$app\Check Asaph Choir.exe" "/quiet"
           ./tools/run_pluginval.ps1 "$vst/Asaph Choir.vst3"

@@ -1,8 +1,9 @@
 ASAPH CHOIR - PROTOTYPE (Windows 10/11, 64-bit)
 
   1. Close Studio One.
-  2. Put "Asaph Voices.asaphvoices" (the singers, sent separately) in the same
-     folder as the installer. You only need it the first time.
+  2. The singers come separately, as "Asaph Voices.zip". Save it in the same
+     folder as the installer, right-click it, choose "Extract All", then
+     "Extract". You only need it the first time.
   3. Double-click "Install Asaph Choir.exe".
      If Windows says "Windows protected your PC", click "More info", then
      "Run anyway". This test build is not signed yet.

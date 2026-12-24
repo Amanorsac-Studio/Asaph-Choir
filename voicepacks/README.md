@@ -14,7 +14,7 @@ python voicelab/export/make_voice_pack.py MODELS_DIR parts.json "Asaph Voices.as
 
 Where the app looks:
 - Windows: `C:\Program Files\Aquarii Audio\Asaph Choir\Voices`. The installer copies any
-  `.asaphvoices` file lying next to it. The last name in the alphabet wins if there are several.
+  `.asaphvoices` file lying next to it, or in an `Asaph Voices` folder next to it. The last name in the alphabet wins if there are several.
 - Linux checks: the folder in `ASAPH_VOICES`, which also needs `libonnxruntime.so` 1.24.4.
 
 Without a pack the app sings with the placeholder ("Practice voice"). Finished takes are kept in the

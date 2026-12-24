@@ -105,7 +105,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR args, int) {
     bool singers = false;
     for (fs::directory_iterator it(voices, ec), end; !ec && it != end; it.increment(ec)) singers |= it->path().extension() == L".asaphvoices";
     log << "Singers installed: " << (singers ? "yes" : "no") << "\r\n";
-    if (ok && !singers) verdict += "\n\nThe singers are not installed yet: put the file \"Asaph Voices.asaphvoices\" in the same folder as the installer and run the installer again.";
+    if (ok && !singers) verdict += "\n\nThe singers are not installed yet: save \"Asaph Voices.zip\" in the same folder as the installer, right-click it, choose Extract All, then run the installer again.";
     log << "Result: " << verdict << "\r\n\r\nStudio One programs found:\r\n";
 
     bool studio = false;
