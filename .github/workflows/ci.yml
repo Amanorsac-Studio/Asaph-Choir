@@ -1,0 +1,179 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  PLUGINVAL: https://github.com/Tracktion/pluginval/releases/download/v1.0.4
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install numpy pytest
+      - run: python -m pytest voicelab/tests -q
+      - name: Fixtures are up to date with the Python reference
+        run: |
+          python voicelab/export/make_fixtures.py
+          git diff --exit-code engine-theory/tests/fixtures_generated.h engine-core/tests/g2p_fixtures_generated.h
+      - run: python corpus/coverage_report.py
+
+  cpp:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: release, flags: "" }
+          - { name: thread-checker, flags: "-fsanitize=thread" }
+          - { name: memory-checker, flags: "-fsanitize=address,undefined" }
+    name: cpp (${{ matrix.name }})
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -B build -DCMAKE_BUILD_TYPE=Release "-DCMAKE_CXX_FLAGS=${{ matrix.flags }}"
+      - run: cmake --build build -j
+      - run: ctest --test-dir build --output-on-failure -j 4
+        env:
+          # test_core counts allocations with its own operator new
+          ASAN_OPTIONS: alloc_dealloc_mismatch=0
+      - name: Sing with the test choir
+        if: matrix.name != 'thread-checker'   # the runtime itself is not built for the thread checker
+        env:
+          ASAN_OPTIONS: alloc_dealloc_mismatch=0:detect_leaks=0
+        run: |
+          curl -sSLo ort.zip https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.24.4/microsoft.ml.onnxruntime.1.24.4.nupkg
+          echo "4b978d5065b85e7004b6c6f60ca494bd978fbe6836cbf0a0b52d82b61ab99638  ort.zip" | sha256sum -c
+          mkdir test-voices && unzip -qjo ort.zip runtimes/linux-x64/native/libonnxruntime.so -d test-voices
+          cp engine-core/tests/data/test.asaphvoices test-voices/
+          for i in 1 2; do ASAPH_TAKES=takes ./build/asaph-render ui/src/demo.json $i.wav --voices test-voices --crowd | tee sung.txt; done
+          grep "sung by Test Choir" sung.txt && cmp 1.wav 2.wav
+          cp "engine-core/tests/data/test 2.asaphvoices" test-voices/
+          ./build/asaph-render ui/src/demo.json 3.wav --voices test-voices | tee sung.txt
+          grep "sung by Test Choir 2" sung.txt
+
+  ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+        working-directory: ui
+      - run: npm audit --audit-level=high
+        working-directory: ui
+      - run: npm test
+        working-directory: ui
+      - run: npm run build
+        working-directory: ui
+
+  plugin-linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build xvfb libasound2-dev libjack-jackd2-dev libfreetype-dev libfontconfig1-dev libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev libwebkit2gtk-4.1-dev libglu1-mesa-dev mesa-common-dev
+      - run: npm ci && npm run build
+        working-directory: ui
+      - run: cmake -G Ninja -B build-plugin -DASAPH_BUILD_PLUGIN=ON -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build-plugin
+      - run: xvfb-run -a ctest --test-dir build-plugin --output-on-failure
+      - name: Validate the plugin (strictness 10)
+        env:
+          WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS: "1"
+        run: |
+          curl -sSLo pv.zip $PLUGINVAL/pluginval_Linux.zip && unzip -q pv.zip
+          xvfb-run -a ./pluginval --strictness-level 10 --validate-in-process --timeout-ms 180000 --validate "build-plugin/plugin/AsaphChoir_artefacts/Release/VST3/Asaph Choir.vst3"
+
+  plugin-windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci && npm run build
+        working-directory: ui
+        shell: bash
+      - name: Get the WebView2 SDK
+        shell: bash
+        run: |
+          mkdir -p nuget/Microsoft.Web.WebView2
+          curl -sSLo wv2.zip https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.2903.40
+          7z x -y -onuget/Microsoft.Web.WebView2 wv2.zip > /dev/null
+      - run: cmake -B build-plugin -A x64 -DASAPH_BUILD_PLUGIN=ON "-DJUCE_WEBVIEW2_PACKAGE_LOCATION=${{ github.workspace }}/nuget"
+        shell: bash
+      - run: cmake --build build-plugin --config Release -j 4
+      - run: ctest --test-dir build-plugin -C Release --output-on-failure
+      - name: Get the voice engine and sing with the test choir
+        shell: bash
+        run: |
+          mkdir -p stage/Voices nuget/ort nuget/dml
+          curl -sSLo ort.zip https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime.directml/1.24.4/microsoft.ml.onnxruntime.directml.1.24.4.nupkg
+          curl -sSLo dml.zip https://api.nuget.org/v3-flatcontainer/microsoft.ai.directml/1.15.4/microsoft.ai.directml.1.15.4.nupkg
+          echo "57e9f11b73437bef7a309496135d4c1f96b1a8e9ddba60013fa27bfc1d788681 *ort.zip" | sha256sum -c
+          echo "4e7cb7ddce8cf837a7a75dc029209b520ca0101470fcdf275c1f49736a3615b9 *dml.zip" | sha256sum -c
+          7z x -y -onuget/ort ort.zip > /dev/null && 7z x -y -onuget/dml dml.zip > /dev/null
+          cp nuget/ort/runtimes/win-x64/native/onnxruntime.dll nuget/dml/bin/x64-win/DirectML.dll stage/Voices/
+          cp nuget/ort/LICENSE "stage/Voices/ONNX Runtime licence.txt"
+          cp nuget/ort/ThirdPartyNotices.txt "stage/Voices/ONNX Runtime notices.txt"
+          cp nuget/dml/LICENSE.txt "stage/Voices/DirectML licence.txt"
+          cp nuget/dml/ThirdPartyNotices.txt "stage/Voices/DirectML notices.txt"
+          cp -r stage/Voices test-voices && cp engine-core/tests/data/test.asaphvoices test-voices/
+          RENDER=$(find build-plugin -name asaph-render.exe | head -1)
+          "$RENDER" ui/src/demo.json sung.wav --voices test-voices --crowd | tee sung.txt
+          grep "sung by Test Choir" sung.txt
+          cp "engine-core/tests/data/test 2.asaphvoices" test-voices/
+          "$RENDER" ui/src/demo.json sung.wav --voices test-voices | tee sung.txt
+          grep "sung by Test Choir 2" sung.txt
+      - name: Validate the plugin (strictness 10)
+        run: ./tools/run_pluginval.ps1
+      - name: Build the installer
+        shell: bash
+        run: |
+          mkdir -p stage out
+          cp -r "build-plugin/plugin/AsaphChoir_artefacts/Release/VST3/Asaph Choir.vst3" stage/
+          cp "build-plugin/plugin/AsaphChoir_artefacts/Release/Standalone/Asaph Choir.exe" stage/
+          cp "build-plugin/plugin/Release/Check Asaph Choir.exe" legal/THIRD_PARTY_NOTICES.txt stage/
+          ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
+          [ -f "$ISCC" ] || choco install innosetup -y --no-progress
+          MSYS2_ARG_CONV_EXCL='*' "$ISCC" "/DStage=$(cygpath -w "$PWD/stage")" plugin/installer/AsaphChoir.iss
+          cp "stage/Install Asaph Choir.exe" plugin/INSTALL.txt out/
+      - name: Install it over a bad hand-made copy, check, validate, uninstall
+        shell: pwsh
+        run: |
+          $vst = "C:\Program Files\Common Files\VST3"
+          New-Item -ItemType Directory -Force $vst | Out-Null
+          Copy-Item "stage/Asaph Choir.vst3/Contents/x86_64-win/Asaph Choir.vst3" "$vst/Asaph Choir.vst3"
+          function Run($exe, $a) { $p = Start-Process $exe -ArgumentList $a -Wait -PassThru; if ($p.ExitCode -ne 0) { throw "$exe failed: $($p.ExitCode)" } }
+          New-Item -ItemType Directory "out/Asaph Voices" | Out-Null
+          Copy-Item "engine-core/tests/data/test.asaphvoices" "out/Asaph Voices/"
+          Run "out/Install Asaph Choir.exe" "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART"
+          $app = "C:\Program Files\Aquarii Audio\Asaph Choir"
+          Remove-Item -Recurse "out/Asaph Voices"
+          if (-not (Test-Path "$app\Voices\test.asaphvoices")) { throw "the installer did not pick up the voice file" }
+          Run "$app\Check Asaph Choir.exe" "/quiet"
+          ./tools/run_pluginval.ps1 "$vst/Asaph Choir.vst3"
+          Run "$app\unins000.exe" "/VERYSILENT /SUPPRESSMSGBOXES"
+          Start-Sleep 3
+          if (Test-Path "$vst/Asaph Choir.vst3") { throw "uninstall left the plugin behind" }
+          $p = Start-Process "stage/Check Asaph Choir.exe" -ArgumentList "/quiet" -Wait -PassThru
+          if ($p.ExitCode -ne 1) { throw "the check should fail when nothing is installed" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Asaph-Choir-Windows
+          path: out
+          if-no-files-found: error

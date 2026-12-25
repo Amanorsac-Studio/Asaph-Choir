@@ -1,0 +1,47 @@
+# Shared acoustic settings for every Asaph voice (openvpi DiffSinger, Apache-2.0).
+# make_run.py adds the data sets, singers and num_spk for each run; train.sh pins the
+# DiffSinger commit.
+base_config:
+  - configs/acoustic.yaml
+
+# One shared model, each person labelled, so small voices borrow from the others.
+use_spk_id: true
+use_lang_id: false
+num_lang: 1
+
+# Mel settings of NVIDIA bigvgan_v2_44khz_128band_512x (MIT). They differ from
+# DiffSinger's defaults (40 Hz to 16 kHz), so do not mix with NSF-HiFiGAN.
+audio_sample_rate: 44100
+audio_num_mel_bins: 128
+hop_size: 512
+fft_size: 2048
+win_size: 2048
+fmin: 0
+fmax: 22050
+
+# Licence rules: no downloaded helper models. parselmouth and world need none.
+# The default NSF-HiFiGAN weights are non-commercial: bigvgan_vocoder.py plays the
+# results through BigVGAN instead. Silent during training, to save paid time.
+vocoder: BigVGANVocoder
+vocoder_ckpt: checkpoints/bigvgan/bigvgan_generator.pt
+pe: parselmouth
+hnsep: world
+val_with_vocoder: false
+
+augmentation_args:
+  random_pitch_shifting:
+    enabled: true
+    range: [-5., 5.]
+    scale: 0.75
+  fixed_pitch_shifting:
+    enabled: false
+  random_time_stretching:
+    enabled: true
+    range: [0.5, 2.]
+    scale: 0.75
+use_key_shift_embed: true
+use_speed_embed: true
+
+max_updates: 100000
+val_check_interval: 4000
+num_ckpt_keep: 8

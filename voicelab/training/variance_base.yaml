@@ -1,0 +1,18 @@
+# Shared pitch and timing settings for every Asaph voice (openvpi DiffSinger, Apache-2.0).
+# It turns a written score into sung timing and pitch; base.yaml's model turns that into sound.
+base_config:
+  - configs/variance.yaml
+
+use_spk_id: true
+use_lang_id: false
+num_lang: 1
+
+predict_dur: true
+predict_pitch: true
+
+pe: parselmouth
+hnsep: world
+
+max_updates: 80000
+val_check_interval: 4000
+num_ckpt_keep: 5

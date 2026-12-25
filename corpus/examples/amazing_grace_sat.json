@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "title": "Amazing Grace (first phrase, PD)",
+  "tempo_bpm": 80,
+  "key": {"tonic": "G", "mode": "major"},
+  "language": "en",
+  "chords": [
+    {"start": 0.0, "symbol": "G"},
+    {"start": 4.0, "symbol": "C"},
+    {"start": 6.0, "symbol": "G"},
+    {"start": 10.0, "symbol": "D7"}
+  ],
+  "parts": {
+    "S": {
+      "lyric_line": "amazing grace how sweet the sound",
+      "notes": [
+        {"start": 0.0, "duration": 1.0, "pitch": 62},
+        {"start": 1.0, "duration": 2.0, "pitch": 67},
+        {"start": 3.0, "duration": 1.0, "pitch": 71},
+        {"start": 4.0, "duration": 2.0, "pitch": 71},
+        {"start": 6.0, "duration": 1.0, "pitch": 69},
+        {"start": 7.0, "duration": 2.0, "pitch": 67},
+        {"start": 9.0, "duration": 1.0, "pitch": 64},
+        {"start": 10.0, "duration": 3.0, "pitch": 62}
+      ]
+    }
+  }
+}

@@ -1,0 +1,93 @@
+date,singer,part,session_type,song_or_block,language,takes,raw_minutes,usable_minutes_est,notes
+# bootstrap example rows — replace with real inventory (§7·2B step 1):
+# 2026-08-20,SingerA,S,bootstrap,Song1 solo stem,en,4,12,8,untuned raw takes exported pre-Melodyne
+# 2026-08-20,SingerB,A,bootstrap,Song2 solo stem,twi,3,10,6,language tagged; needs MFA path
+# received 2026-12-22 (recording date not given). usable = sung time before phrase editing. Singer label = part + number in the file name;
+# assumes a number is the same person in both songs, to be confirmed.
+2026-12-22,S1,S,bootstrap,You are the Lord,en,1,1.3,1.1,48k/24-bit; no clipping; lyrics match
+2026-12-22,S2,S,bootstrap,You are the Lord,en,1,1.3,1.2,48k/24-bit; no clipping; lyrics match; quiet (peak -13.5 dB) but clean
+2026-12-22,A1,A,bootstrap,You are the Lord,en,1,1.3,1.1,48k/24-bit; no clipping; lyrics match; peak -0.5 dB: record lower; low rumble
+2026-12-22,A2,A,bootstrap,You are the Lord,en,1,1.3,1.1,48k/24-bit; no clipping; lyrics match
+2026-12-22,T1,T,bootstrap,You are the Lord,en,1,1.3,1.1,48k/24-bit; no clipping; lyrics match
+2026-12-22,T2,T,bootstrap,You are the Lord,en,1,1.3,1.1,48k/24-bit; no clipping; lyrics match
+2026-12-22,S1,S,bootstrap,Glory be to God,en,1,1.7,1.5,48k/24-bit; no clipping; lyrics match
+2026-12-22,S2,S,bootstrap,Glory be to God,en,1,1.7,1.5,48k/24-bit; no clipping; lyrics match
+2026-12-22,A1,A,bootstrap,Glory be to God,en,1,1.7,1.5,48k/24-bit; no clipping; lyrics match
+2026-12-22,A2,A,bootstrap,Glory be to God,en,1,1.7,1.5,48k/24-bit; no clipping; lyrics match
+2026-12-22,T1,T,bootstrap,Glory be to God,en,1,1.7,1.6,48k/24-bit; no clipping; lyrics match; low rumble
+2026-12-22,T2,T,bootstrap,Glory be to God,en,1,1.7,1.5,48k/24-bit; no clipping; lyrics match; noisiest of the set (floor -56 dB); low rumble
+# received 2026-12-22, second batch. Same performances of 'You are the Lord' and 'Glory be to God' as the first batch (one version slightly time-stretched):
+# count the medley ONLY, do not add the first batch to it. Bleed: neighbours recorded together leak at roughly -13 to -20 dB (S1/T1 and S2/T2 worst).
+# This also applies to 'Glory be to God' in the first batch.
+2026-12-22,S1,S,bootstrap,Deeper 7 medley (8 songs),en,1,21.7,12.4,48k/32-bit float mono; bleed from neighbour
+2026-12-22,S2,S,bootstrap,Deeper 7 medley (8 songs),en,1,21.7,12.5,48k/32-bit float mono; bleed from neighbour
+2026-12-22,A1,A,bootstrap,Deeper 7 medley (8 songs),en,1,21.7,12.4,48k/32-bit float mono; bleed from neighbour; brief overload at 2:43
+2026-12-22,A2,A,bootstrap,Deeper 7 medley (8 songs),en,1,21.7,12.5,48k/32-bit float mono; bleed from neighbour
+2026-12-22,T1,T,bootstrap,Deeper 7 medley (8 songs),en,1,21.7,13.4,48k/32-bit float mono; bleed from neighbour; low rumble
+2026-12-22,T2,T,bootstrap,Deeper 7 medley (8 songs),en,1,21.7,13.2,48k/32-bit float mono; bleed from neighbour; low rumble
+2026-12-22,S3,S,bootstrap,Deeper 7 medley,en,1,21.7,0,mostly a copy of S2 without the first song: do not count
+2026-12-22,S4,S,bootstrap,Deeper 7 medley (endings only),en,1,21.7,0.6,extra harmony layer; singer not confirmed
+2026-12-22,A3,A,bootstrap,Deeper 7 medley (endings only),en,1,21.7,0.6,extra harmony layer; singer not confirmed
+2026-12-22,A4,A,bootstrap,Deeper 7 medley (endings only),en,1,21.7,0.1,extra harmony layer; singer not confirmed
+2026-12-22,T3,T,bootstrap,Deeper 7 medley (endings only),en,1,21.7,0.5,extra harmony layer; singer not confirmed
+2026-12-22,T4,T,bootstrap,Deeper 7 medley (endings only),en,1,21.7,1.1,extra harmony layer; singer not confirmed
+# received 2026-12-22, third batch, 46 tracks. minutes = time actually singing. No two tracks are copies. Who sang which track is NOT confirmed.
+# Second-pass tracks: 31 doubles 3, 61 doubles 6, 11 doubles 1, 21 doubles 2 (voice matching agrees within the two English songs).
+2026-12-22,S1,,bootstrap,Luke medley,twi,1,15.5,9.9,cleanest set; bleed -22 dB or less; words needed
+2026-12-22,S2,,bootstrap,Luke medley,twi,1,15.5,10.0,cleanest set; bleed -22 dB or less; words needed
+2026-12-22,S3,,bootstrap,Luke medley,twi,1,15.5,10.0,cleanest set; bleed -22 dB or less; words needed
+2026-12-22,S4,,bootstrap,Luke medley,twi,1,15.5,10.1,cleanest set; bleed -22 dB or less; words needed
+2026-12-22,A1,,bootstrap,Luke medley,twi,1,15.5,9.9,cleanest set; bleed -22 dB or less; words needed
+2026-12-22,A2,,bootstrap,Luke medley,twi,1,15.5,9.9,cleanest set; bleed -22 dB or less; words needed
+2026-12-22,A3,,bootstrap,Luke medley,twi,1,15.5,9.9,cleanest set; bleed -22 dB or less; words needed
+2026-12-22,A4,,bootstrap,Luke medley,twi,1,15.5,10.0,cleanest set; bleed -22 dB or less; words needed
+2026-12-22,T1,,bootstrap,Luke medley,twi,1,15.5,9.8,cleanest set; bleed -22 dB or less; words needed
+2026-12-22,T2,,bootstrap,Luke medley,twi,1,15.5,9.8,cleanest set; bleed -22 dB or less; words needed
+2026-12-22,T3,,bootstrap,Luke medley,twi,1,15.5,9.8,cleanest set; bleed -22 dB or less; words needed
+2026-12-22,T4,,bootstrap,Luke medley,twi,1,15.5,9.9,cleanest set; bleed -22 dB or less; words needed
+2026-12-22,JED3,,bootstrap,New Wine Skin,en,1,13.6,4.6,37 clipped samples
+2026-12-22,JED31,,bootstrap,New Wine Skin,en,1,13.6,4.5,
+2026-12-22,JED6,,bootstrap,New Wine Skin,en,1,13.6,4.5,
+2026-12-22,JED61,,bootstrap,New Wine Skin,en,1,13.6,4.4,
+2026-12-22,M1,,bootstrap,New Wine Skin,en,1,13.6,4.8,bleed from M2 about -15 dB
+2026-12-22,M11,,bootstrap,New Wine Skin,en,1,13.6,4.7,
+2026-12-22,M2,,bootstrap,New Wine Skin,en,1,13.6,4.6,
+2026-12-22,M21,,bootstrap,New Wine Skin,en,1,13.6,4.6,
+2026-12-22,M3,,bootstrap,New Wine Skin,en,1,13.6,4.7,
+2026-12-22,M31,,bootstrap,New Wine Skin,en,1,13.6,4.7,
+2026-12-22,JED3,,bootstrap,More Than What People Say,en,1,11.6,2.9,
+2026-12-22,JED31,,bootstrap,More Than What People Say,en,1,11.6,2.9,
+2026-12-22,JED6,,bootstrap,More Than What People Say,en,1,11.6,3.0,
+2026-12-22,JED61,,bootstrap,More Than What People Say,en,1,11.6,3.0,
+2026-12-22,M1,,bootstrap,More Than What People Say,en,1,11.6,3.1,bleed from M2 about -14 dB
+2026-12-22,M11,,bootstrap,More Than What People Say,en,1,11.6,3.4,
+2026-12-22,M2,,bootstrap,More Than What People Say,en,1,11.6,3.0,
+2026-12-22,M21,,bootstrap,More Than What People Say,en,1,11.6,3.1,
+2026-12-22,M3,,bootstrap,More Than What People Say,en,1,11.6,3.1,
+2026-12-22,M31,,bootstrap,More Than What People Say,en,1,11.6,3.1,18 clipped samples
+2026-12-22,JED3,,bootstrap,New Wine medley,twi,1,26.2,7.0,words needed; faint other singers in the first 10 min
+2026-12-22,JED31,,bootstrap,New Wine medley,twi,1,26.2,5.2,words needed
+2026-12-22,JED4,,bootstrap,New Wine medley,twi,1,26.2,7.0,words needed
+2026-12-22,JED5,,bootstrap,New Wine medley,twi,1,26.2,3.5,words needed
+2026-12-22,JED6,,bootstrap,New Wine medley,twi,1,26.2,12.3,words needed
+2026-12-22,JED61,,bootstrap,New Wine medley,twi,1,26.2,4.5,words needed
+2026-12-22,JED62,,bootstrap,New Wine medley,twi,1,26.2,4.7,words needed
+2026-12-22,JED63,,bootstrap,New Wine medley,twi,1,26.2,4.4,words needed
+2026-12-22,M1,,bootstrap,New Wine medley,twi,1,26.2,13.0,words needed; bleed from M2 about -13 dB
+2026-12-22,M11,,bootstrap,New Wine medley,twi,1,26.2,6.2,words needed
+2026-12-22,M2,,bootstrap,New Wine medley,twi,1,26.2,11.9,words needed
+2026-12-22,M21,,bootstrap,New Wine medley,twi,1,26.2,4.4,words needed
+2026-12-22,M3,,bootstrap,New Wine medley,twi,1,26.2,7.8,words needed
+2026-12-22,M31,,bootstrap,New Wine medley,twi,1,26.2,5.6,words needed
+# Luke medley, confirmed by Nene 2026-12-22: three people, four takes each. S1-S4 one soprano (40.0 min), A1-A4 one alto (39.7), T1-T4 one tenor (39.3).
+# Four takes of one medley: about 10 min of different material per person, Twi only. S1/A1/T1 here are NOT assumed to be the S1/A1/T1 of Deeper 7.
+# 2026-12-22 English tracks cut into 2,246 labelled phrases, 148 min: Deeper S1 11.3, S2 11.4, A1 11.2, A2 11.4, T1 11.9, T2 11.9; JED3 14.4, JED6 16.6, M1 17.2, M2 14.2, M3 16.5.
+# Spot check by speech recognition: 169 of 180 agree. Held back: 152 chant phrases (4.5 min) by JED3 and M2 in More Than What People Say, words to be confirmed.
+# 2026-12-23 batch 4, three more English songs from Nene, each track dry with very little bleed (worst -18 dB, Maranatha none measurable):
+# God Of Israel, 18 tracks (S/A/T 1-4 plus two adds each): 900 phrases, 73 min. The Unveiled, 18 tracks (S/A/T 1-6): 1,044 phrases, 76 min. Maranatha, 12 tracks (bvs 1-12): 792 phrases, 51 min.
+# Spot check by speech recognition: 160 of 166 agree. English total now 4,982 phrases, 348 min including repeat takes of the same lines (about 30 min of different material).
+# By ear of the software only, NOT confirmed by Nene: God Of Israel and The Unveiled have two people per part (odd and even track numbers; altos less clear); Maranatha has three people (1,4,7,10 / 2,5,8,11 / 3,6,9,12), each singing two parts.
+# 2026-12-23 Maranatha bvs 13-18 added (tenor part): 396 phrases, 26 min, dry, no clipping, spot check 48 of 48 agree. By ear of the software, NOT confirmed: two tenors, 13/15/17 and 14/16/18. Maranatha is therefore likely five people. English total now 5,378 phrases, 374 min.
+# 2026-12-23 CONFIRMED by Nene: Maranatha is five people (1,4,7,10 / 2,5,8,11 / 3,6,9,12 / 13,15,17 / 14,16,18); God Of Israel and The Unveiled have two people per part. The Unveiled: odd tracks one person, even tracks the other, all parts.
+# God Of Israel altos by voice matching: 1+4, 2+add 1, 3+add 2. The last pair sings the lower line and is not yet tied to a person, so it stays out of training.
+# 2026-12-23 microphone bleed check (two notes at once): Deeper S1 S2 A1 A2 keep about 1 min each and sit out the first run; New Wine M1 keeps 3.7 min, M3 7.2, Deeper T1 5.7, T2 4.3. All other tracks lose little or nothing. First run: 24 labels, 230 min.
