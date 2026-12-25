@@ -2,6 +2,7 @@
 """make_test_pack.py - a few-kilobyte voice file that hums, with the same model interfaces as the real one.
 
   python voicelab/export/make_test_pack.py engine-core/tests/data/test.asaphvoices
+  python voicelab/export/make_test_pack.py "engine-core/tests/data/test 2.asaphvoices" driven   # with our own light last step
 
 It holds nobody's voice, so automatic builds can test the whole singing path. Needs the `onnx` package.
 """
@@ -61,11 +62,17 @@ def main():
         hum = (.1 * np.sin(2 * np.pi * 3 * np.arange(HOP) / HOP)).astype("f4").reshape(1, 1, -1)
         model(d / "vocoder.onnx", [("mel", "f", [1, BINS, "frames"])], [("audio", "f", [1, 1, "samples"])],
               [n("ReduceMean", ["mel"], ["m"], axes=[1], keepdims=1), n("ConvTranspose", ["m", "hum"], ["audio"], strides=[HOP])], [("hum", hum)])
+        driven = sys.argv[2:] == ["driven"]
+        if driven:                      # lets the pulses through, louder with the mel
+            model(d / "vocoder.onnx", [("mel", "f", [1, BINS, "frames"]), ("drive", "f", [1, 2, "samples"])], [("audio", "f", [1, 1, "samples"])],
+                  [n("ReduceMean", ["mel"], ["m"], axes=[1], keepdims=1), n("ConvTranspose", ["m", "flat"], ["level"], strides=[HOP]),
+                   n("Split", ["drive"], ["pulses", "noise"], axis=1), n("Mul", ["pulses", "level"], ["audio"])],
+                  [("flat", np.full((1, 1, HOP), .1, "f4"))])
         for f, s in ((va, "a"), (va, "b"), (ac, "a"), (ac, "b")):
             np.full(HIDDEN, .5, "<f4").tofile(f / f"t.{s}.emb")
         for f in (va, ac):
             (f / "t.phonemes.json").write_text(json.dumps(SOUNDS))
-        (d / "parts.json").write_text(json.dumps({"id": "test", "name": "Test Choir", "gain": {}, "parts": {p: ["a", "b"] for p in "SATB"}}))
+        (d / "parts.json").write_text(json.dumps({"id": "test", "name": "Test Choir 2" if driven else "Test Choir", "gain": {}, "parts": {p: ["a", "b"] for p in "SATB"}}))
         subprocess.run([sys.executable, str(Path(__file__).with_name("make_voice_pack.py")), str(d), str(d / "parts.json"), str(out)], check=True)
 
 

@@ -400,6 +400,17 @@ static void voiceFiles() {
     CHECK(refused(), "a hop of nothing");
     with("/name", "Test");
     const auto singers = Singers::open(file, runtime, why);
+    fs::create_directories(dir / "both");
+#ifdef _WIN32
+    std::ofstream(dir / "both" / "onnxruntime.dll") << "x";
+#else
+    std::ofstream(dir / "both" / "libonnxruntime.so") << "x";
+#endif
+    fs::copy_file(file, dir / "both" / "Voices.asaphvoices");
+    with("/name", "Newer");
+    fs::copy_file(file, dir / "both" / "Voices 2.asaphvoices");
+    const auto newest = Singers::openFolder(dir / "both", why);
+    CHECK(newest && newest->name() == "Newer", "the newest voices win");
     CHECK(singers && singers->count(kSoprano) == 1 && singers->count(kBass) == 0 && singers->runsOn().empty(), "a sound index opens");
     if (!singers) return;
     // The voices cannot run, so the song is sung by the placeholder and the reason is kept.

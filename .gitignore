@@ -22,4 +22,5 @@ ui/public/engine*.js
 # real people's voices never go in a public repository
 *.asaphvoices
 !engine-core/tests/data/test.asaphvoices
+!engine-core/tests/data/test 2.asaphvoices
 *.take

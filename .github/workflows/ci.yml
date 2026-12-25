@@ -56,6 +56,9 @@ jobs:
           cp engine-core/tests/data/test.asaphvoices test-voices/
           for i in 1 2; do ASAPH_TAKES=takes ./build/asaph-render ui/src/demo.json $i.wav --voices test-voices --crowd | tee sung.txt; done
           grep "sung by Test Choir" sung.txt && cmp 1.wav 2.wav
+          cp "engine-core/tests/data/test 2.asaphvoices" test-voices/
+          ./build/asaph-render ui/src/demo.json 3.wav --voices test-voices | tee sung.txt
+          grep "sung by Test Choir 2" sung.txt
 
   ui:
     runs-on: ubuntu-latest
@@ -133,6 +136,9 @@ jobs:
           RENDER=$(find build-plugin -name asaph-render.exe | head -1)
           "$RENDER" ui/src/demo.json sung.wav --voices test-voices --crowd | tee sung.txt
           grep "sung by Test Choir" sung.txt
+          cp "engine-core/tests/data/test 2.asaphvoices" test-voices/
+          "$RENDER" ui/src/demo.json sung.wav --voices test-voices | tee sung.txt
+          grep "sung by Test Choir 2" sung.txt
       - name: Validate the plugin (strictness 10)
         run: ./tools/run_pluginval.ps1
       - name: Build the installer

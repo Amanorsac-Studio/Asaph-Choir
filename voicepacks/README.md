@@ -1,14 +1,17 @@
 # Voice packs
 
-A voice pack is one file, `<name>.asaphvoices` (about 470 MB), holding every singer and the five
+A voice pack is one file, `<name>.asaphvoices` (about 270 MB), holding every singer and the five
 models that make them sing. It is never committed: the singers are real people and this repository
 is public (`.gitignore` blocks it).
 
 Making one, from trained models:
 ```
 python voicelab/export/export_models.py DIFFSINGER_DIR ACOUSTIC_EXP VARIANCE_EXP MODELS_DIR
-python voicelab/export/make_voice_pack.py MODELS_DIR parts.json "Asaph Voices.asaphvoices"
+python voicelab/export/make_voice_pack.py MODELS_DIR parts.json "Asaph Voices 2.asaphvoices"
 ```
+The last step is our own light vocoder: before packing, replace `MODELS_DIR/vocoder.onnx` with the one from
+`python voicelab/training/small_vocoder.py export CHECKPOINT MODELS_DIR/vocoder.onnx`. It needs no graphics
+card, and `"steps": 10` in `parts.json` halves the work before it.
 `parts.json` says who sings which part, lead singer first; the format is at the top of
 `make_voice_pack.py`, and the reader is `engine-core/src/singers.cpp`.
 

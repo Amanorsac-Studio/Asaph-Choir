@@ -273,7 +273,7 @@ public:
             takes_.keep(key, audio);
             float peak = 0;
             for (float v : audio) peak = std::max(peak, std::abs(v));
-            note("sang " + std::to_string(static_cast<double>(audio.size()) / rate) + " s in " + since(began) + ", peak " + std::to_string(peak));
+            note("sang " + std::to_string(static_cast<double>(audio.size()) / rate) + " s in " + since(began) + " (" + spent_ + ")" + ", peak " + std::to_string(peak));
             return resample(audio, rate, sampleRate);
         } catch (const std::exception& e) {
             note(std::string("failed: ") + e.what());
@@ -298,7 +298,7 @@ private:
         f << std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count() << "  " << text << "\n";
     }
     std::mutex m_;
-    std::string broken_;
+    std::string broken_, spent_;                                // spent_: how long each step of the last line took
     bool noCard_ = false;
     std::atomic<int> device_{0};
     std::unique_ptr<Ort::Env> env_;
@@ -610,6 +610,7 @@ std::vector<float> Pack::perform(const std::vector<SungNote>& notes, int person,
     if (phoneFrames.back() < 0) throw std::runtime_error("The singers lost the beat.");
     if (stop) return {};
 
+    const auto split = Clock::now();
     // 2. The tune, with this singer's own slides and vibrato.
     const std::vector<float> flat(frames, 60.f), full(frames, 1.f);
     const std::vector<char> redo(frames, 1);
@@ -641,6 +642,7 @@ std::vector<float> Pack::perform(const std::vector<SungNote>& notes, int person,
     }
 
     // 3. The sound of the voice.
+    const auto tuned = Clock::now();
     const std::vector<float> none(frames, 0.f), depthOf{static_cast<float>(depth)};
     const auto lookS = look(person, true, frames);
     const auto start2 = noise.take(frames * static_cast<size_t>(bins));
@@ -660,6 +662,7 @@ std::vector<float> Pack::perform(const std::vector<SungNote>& notes, int person,
         for (int b = 0; b < bins; ++b)
             mel[i * static_cast<size_t>(bins) + static_cast<size_t>(b)] += static_cast<float>((how.brightness - 0.5) * 1.4 * (static_cast<double>(b) / bins - 0.35));
 
+    const auto shaped = Clock::now();
     // 4. Into audio, a piece at a time so an edit is never kept waiting.
     const bool gpu = device_ == 2;
     const std::int64_t step = gpu ? kChunk : driven ? kChunkDriven : kChunkCpu, side = driven ? kOverlapDriven : kOverlap;
@@ -683,6 +686,13 @@ std::vector<float> Pack::perform(const std::vector<SungNote>& notes, int person,
         const auto audio = vocode(*voice_, piece, static_cast<int>(n), drive);
         std::copy(audio.begin() + (at - from) * hop, audio.begin() + (end - from) * hop, out.begin() + at * hop);
     }
+
+    const auto took = [](Clock::time_point a, Clock::time_point b) {
+        char t[16];
+        std::snprintf(t, sizeof t, "%.1f", std::chrono::duration<double>(b - a).count());
+        return std::string(t);
+    };
+    spent_ = "tune " + took(split, tuned) + ", sound " + took(tuned, shaped) + ", audio " + took(shaped, Clock::now());
 
     // 5. Loudness of each note, the Breathiness knob, and clean ends.
     std::vector<float> level(frames, 0.25f + 0.75f * static_cast<float>(notes.front().velocity));
@@ -785,9 +795,10 @@ std::shared_ptr<Singers> Singers::openFolder(const std::filesystem::path& folder
     const auto runtime = folder / "libonnxruntime.so";
 #endif
     std::error_code ec;
-    std::filesystem::path best;                                 // the newest name wins: "Voices 2" after "Voices 1"
+    // The newest name wins: "Voices 2" after "Voices". Without the ending, or "Voices." would beat "Voices 2".
+    std::filesystem::path best;
     for (const auto& e : std::filesystem::directory_iterator(folder, ec))
-        if (e.path().extension() == ".asaphvoices" && e.path() > best) best = e.path();
+        if (e.path().extension() == ".asaphvoices" && (best.empty() || e.path().stem() > best.stem())) best = e.path();
     if (best.empty()) { why = "The singers are not installed."; return nullptr; }
     return open(best, runtime, why);
 }

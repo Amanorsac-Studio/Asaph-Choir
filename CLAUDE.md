@@ -66,7 +66,7 @@ Python is the source of truth for Auto-Voice and word handling. Change a render'
   places audio by beat, with the tempo map that travels inside each `Timeline`. The same maths lives in
   `ui/src/model/tempo.ts` and `voicelab/asaphlab/score.py`; tests in all three share one table of numbers.
 - Singers: `engine-core/src/singers.cpp` loads ONNX Runtime at run time, so every build works without it and falls back to
-  `voice.cpp`. One phrase at a time; edits raise a stop flag. Only the vocoder runs on the graphics card.
+  `voice.cpp`. One phrase at a time; edits raise a stop flag. Only the old BigVGAN vocoder (format 1 packs) runs on the graphics card; format 2 packs carry our own light one, fed the pitch as pulses.
   `RenderService` has one lead per part sing the whole song first (`heard`), then the full sections (`ready`).
 - Messages: `ui/src/engine/juce.ts` <-> `plugin/src/PluginEditor.cpp`, event name `asaph`.
 - The browser preview uses the same C++ through WebAssembly (`ui/src/engine/browser.ts`).

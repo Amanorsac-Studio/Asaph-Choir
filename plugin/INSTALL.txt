@@ -1,9 +1,8 @@
 ASAPH CHOIR - PROTOTYPE (Windows 10/11, 64-bit)
 
   1. Close Studio One.
-  2. The singers come separately, as "Asaph Voices.zip". Save it in the same
-     folder as the installer, right-click it, choose "Extract All", then
-     "Extract". You only need it the first time.
+  2. Right-click the zip you downloaded, choose "Extract All", then "Extract".
+     The singers ("Asaph Voices 2") must lie next to the installer.
   3. Double-click "Install Asaph Choir.exe".
      If Windows says "Windows protected your PC", click "More info", then
      "Run anyway". This test build is not signed yet.
@@ -21,7 +20,7 @@ THE SINGERS
   One singer per part learns the song first, so you can play early; the rest of
   the choir joins after. The words beside the clock say when there is something
   to hear. Each phrase is sung once and kept, so a new song takes a while and after that
-  opens at once. A graphics card makes the first time much faster. The top of the
+  opens at once. No graphics card is needed. The top of the
   window says which voices are singing and what they are running on. "Practice
   voice" means the singers are not installed.
 
