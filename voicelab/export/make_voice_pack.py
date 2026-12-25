@@ -20,7 +20,7 @@ import numpy as np
 import onnx
 from onnx import TensorProto, helper, numpy_helper
 
-FORMAT = 1
+FORMAT = 1                              # 2 when the last step is our own light one, which also takes "drive"
 
 
 def fnv(data):                          # same quick damage check as the C++ side, on 8-byte words
@@ -72,7 +72,9 @@ def main():
         raise SystemExit("the two models were trained with different sound lists")
     labels = sorted({s for part in cast["parts"].values() for s in part})
     looks = [np.stack([np.fromfile(one(d, f"*.{s}.emb"), "<f4") for s in labels]) for d in (va, ac)]
-    blobs = {k: halve(onnx.load(str(f))) for k, f in files.items()}
+    models = {k: onnx.load(str(f)) for k, f in files.items()}
+    fmt = 2 if any(i.name == "drive" for i in models["voice"].graph.input) else FORMAT
+    blobs = {k: halve(m) for k, m in models.items()}
     blobs["looks"] = np.concatenate(looks).astype("<f4").tobytes()      # who is singing, for timing then for sound
     table, at = {}, 0
     for k, b in blobs.items():
@@ -80,11 +82,11 @@ def main():
         at += -(-len(b) // 64) * 64
     head = json.dumps({
         "id": cast["id"], "name": cast["name"], "sample_rate": 44100, "hop": 512, "mel_bins": 128,
-        "hidden": int(looks[0].shape[1]), "depth": 0.6, "steps": 20, "melody_noise": 64, "phonemes": phonemes,
+        "hidden": int(looks[0].shape[1]), "depth": 0.6, "steps": cast.get("steps", 20), "melody_noise": 64, "phonemes": phonemes,
         "gain": [cast["gain"].get(s, 1.0) for s in labels],
         "parts": {p: [labels.index(s) for s in names] for p, names in cast["parts"].items()}, "blobs": table}).encode()
     with open(out, "wb") as f:
-        f.write(b"ASAPHVOX" + struct.pack("<II", FORMAT, len(head)) + head)
+        f.write(b"ASAPHVOX" + struct.pack("<II", fmt, len(head)) + head)
         f.write(b"\0" * (-f.tell() % 64))
         for b in blobs.values():
             f.write(b + b"\0" * (-len(b) % 64))

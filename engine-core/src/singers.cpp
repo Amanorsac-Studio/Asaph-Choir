@@ -43,6 +43,8 @@ constexpr std::uint64_t kMaxFile = 4ULL << 30;
 constexpr double kLineRest = 0.4;                               // silence before and after a phrase, seconds
 constexpr int kChunk = 160, kChunkCpu = 96, kOverlap = 12;      // vocoder frames; 12 each side is inaudible (-96 dB)
 
+constexpr int kChunkDriven = 384, kOverlapDriven = 32;          // the same for our own light last step
+
 // Sounds the singers have not been taught yet, spelt with the ones they have.
 const std::map<std::string, std::vector<std::string>> kStandIn = {
     {"ZH", {"SH"}}, {"IX", {"IY"}}, {"UX", {"UW"}}, {"EE", {"EY"}}, {"OO", {"OW"}}, {"KY", {"CH"}}, {"GY", {"JH"}},
@@ -221,6 +223,7 @@ public:
     std::string name_;
     double rate = 44100, depth = 0.6;
     int hop = 512, bins = 128, hidden = 384, steps = 20, melodyNoise = 64;
+    bool driven = false;                                        // the last step is our own light one, handed the pitch
     std::map<std::string, std::int64_t> phonemes;
     std::vector<double> gain;
     std::array<std::vector<int>, kNumBuses> cast;
@@ -381,7 +384,7 @@ private:
 #ifdef _WIN32
         // Four fifths of the work is this last model, so it is the one the graphics card gets. Some
         // drivers run models wrongly without saying so: the card must first match the processor.
-        if (!noCard_) try {
+        if (!noCard_ && !driven) try {                          // the light one needs no card
             auto v = session(voice, true);
             constexpr int n = kChunk + 2 * kOverlap;
             Noise r(7);
@@ -433,9 +436,11 @@ private:
         return {p, p + n};
     }
 
-    std::vector<float> vocode(Ort::Session& s, const std::vector<float>& mel, int frames) const {  // mel: [bins][frames]
+    // mel: [bins][frames]; drive: [pulses, noise][frames * hop], only for our own light last step
+    std::vector<float> vocode(Ort::Session& s, const std::vector<float>& mel, int frames, const std::vector<float>& drive = {}) const {
         Feed f{*cpu_, {}, {}};
         f.add("mel", mel, {1, bins, frames});
+        if (driven) f.add("drive", drive, {1, 2, static_cast<std::int64_t>(frames) * hop});
         return floats(f.run(s, {"audio"})[0], static_cast<size_t>(frames) * static_cast<size_t>(hop));
     }
 
@@ -448,9 +453,36 @@ private:
         return out;
     }
 
+    std::vector<float> pulses(const std::vector<float>& hz) const;
     SingingLine line(const std::vector<SungNote>& notes, int octave) const;
     std::vector<float> perform(const std::vector<SungNote>&, int person, const Performance&, const std::atomic<bool>& stop);
 };
+
+// One pulse per cycle of the sung pitch, without aliasing. Same maths as pulses() in
+// voicelab/training/small_vocoder.py: the model was trained on exactly this signal.
+std::vector<float> Pack::pulses(const std::vector<float>& hz) const {
+    std::vector<float> out(hz.size() * static_cast<size_t>(hop));
+    double phase = 0, before = 0;
+    for (size_t k = 0; k < out.size(); ++k) {
+        const double x = std::max(0.0, (static_cast<double>(k) + 0.5) / hop - 0.5);
+        const size_t i = std::min(static_cast<size_t>(x), hz.size() - 1);
+        const double w = std::min(1.0, x - static_cast<double>(i));
+        const double inc = (hz[i] * (1 - w) + hz[std::min(i + 1, hz.size() - 1)] * w) / rate;
+        phase += inc;
+        phase -= std::floor(phase);
+        double saw = 2 * phase - 1;
+        if (phase < inc) {
+            const double a = phase / inc;
+            saw -= a + a - a * a - 1;
+        } else if (phase > 1 - inc) {
+            const double c = (phase - 1) / inc;
+            saw -= c * c + c + c + 1;
+        }
+        out[k] = static_cast<float>(before - saw);
+        before = saw;
+    }
+    return out;
+}
 
 // Notes to the models' language: words that start on a vowel and carry the consonants leading
 // into the next one. Mirrors voicelab/training/score_to_ds.py and DiffSinger's own preparation.
@@ -630,20 +662,25 @@ std::vector<float> Pack::perform(const std::vector<SungNote>& notes, int person,
 
     // 4. Into audio, a piece at a time so an edit is never kept waiting.
     const bool gpu = device_ == 2;
-    const std::int64_t step = gpu ? kChunk : kChunkCpu;
+    const std::int64_t step = gpu ? kChunk : driven ? kChunkDriven : kChunkCpu, side = driven ? kOverlapDriven : kOverlap;
+    const auto pulse = driven ? pulses(hz) : std::vector<float>{};
+    const auto hiss = driven ? noise.take(pulse.size()) : std::vector<float>{};
     std::vector<float> out(frames * static_cast<size_t>(hop));
     for (std::int64_t at = 0; at < T; at += step) {
         if (stop) return {};
         const std::int64_t end = std::min(T, at + step);
         // The graphics card wants every piece the same size, so its last one is filled with silence.
-        const auto from = gpu ? at - kOverlap : std::max<std::int64_t>(0, at - kOverlap);
-        const auto to = gpu ? from + kChunk + 2 * kOverlap : std::min(T, end + kOverlap);
+        const auto from = gpu ? at - side : std::max<std::int64_t>(0, at - side);
+        const auto to = gpu ? from + kChunk + 2 * side : std::min(T, end + side);
         const auto n = static_cast<size_t>(to - from);
         std::vector<float> piece(n * static_cast<size_t>(bins), -11.5f);
         for (auto i = std::max<std::int64_t>(0, from); i < std::min(T, to); ++i)
             for (size_t b = 0; b < static_cast<size_t>(bins); ++b)
                 piece[b * n + static_cast<size_t>(i - from)] = mel[static_cast<size_t>(i) * static_cast<size_t>(bins) + b];
-        const auto audio = vocode(*voice_, piece, static_cast<int>(n));
+        std::vector<float> drive;
+        if (driven)
+            for (const auto* v : {&pulse, &hiss}) drive.insert(drive.end(), v->begin() + from * hop, v->begin() + to * hop);
+        const auto audio = vocode(*voice_, piece, static_cast<int>(n), drive);
         std::copy(audio.begin() + (at - from) * hop, audio.begin() + (end - from) * hop, out.begin() + at * hop);
     }
 
@@ -696,7 +733,7 @@ std::shared_ptr<Singers> Singers::open(const std::filesystem::path& voiceFile, c
         f.read(magic, 8);
         f.read(reinterpret_cast<char*>(head), 8);
         if (!f || std::memcmp(magic, "ASAPHVOX", 8) != 0 || size > kMaxFile) return fail("That is not an Asaph voice file.");
-        if (head[0] != 1) return fail("These voices need a newer Asaph Choir.");
+        if (head[0] != 1 && head[0] != 2) return fail("These voices need a newer Asaph Choir.");
         if (head[1] > kMaxIndex || head[1] + 16ULL > size) return fail("The voice file is damaged. Please install the voices again.");
         std::string text(head[1], '\0');
         f.read(text.data(), static_cast<std::streamsize>(text.size()));
@@ -713,6 +750,7 @@ std::shared_ptr<Singers> Singers::open(const std::filesystem::path& voiceFile, c
         p->depth = j.at("depth");
         p->steps = j.at("steps");
         p->melodyNoise = j.at("melody_noise");
+        p->driven = head[0] == 2;
         p->phonemes = j.at("phonemes").get<std::map<std::string, std::int64_t>>();
         p->gain = j.at("gain").get<std::vector<double>>();
         const auto in = [](double v, double lo, double hi) { return v >= lo && v <= hi; };
